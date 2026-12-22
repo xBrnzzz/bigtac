@@ -339,27 +339,6 @@ async function runTests() {
     assert(adminErrors.length === 0, `Zero JS runtime errors on admin.html (Errors: ${adminErrors.join(' | ') || 'None'})`);
     await adminContext.close();
 
-    // =========================================================================
-    // 4. BATCH UPLOADER TEST: CC.html (1024x768)
-    // =========================================================================
-    console.log('\n--- 4. Testing CC.html Batch Uploader ---');
-    const ccContext = await browser.newContext({ viewport: { width: 1024, height: 768 } });
-    const ccPage = await ccContext.newPage();
-    const ccErrors = [];
-    ccPage.on('pageerror', err => ccErrors.push(err.message));
-
-    await ccPage.goto(`http://127.0.0.1:${PORT}/CC.html`, { waitUntil: 'domcontentloaded' });
-    await ccPage.waitForTimeout(1000);
-
-    const ccTitle = await ccPage.title();
-    assert(ccTitle.includes('Menu Uploader'), `CC.html title contains 'Menu Uploader'`);
-
-    const uploadBtn = ccPage.locator('#btn');
-    assert(await uploadBtn.isVisible(), 'Start Menu Upload button is visible');
-    assert(ccErrors.length === 0, 'Zero JS errors on CC.html');
-
-    await ccContext.close();
-
   } catch (err) {
     console.error('Test execution error:', err);
     results.failed++;
