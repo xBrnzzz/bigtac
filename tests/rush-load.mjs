@@ -689,7 +689,7 @@ function spawnVirtualBrowser(baseUrl, id, vStats) {
   const cols = [
     { name: 'settings', id: 'config' },
     { name: 'categories', filters: [{ sort: 'order', direction: 'asc' }] },
-    { name: 'menuItems', filters: [{ field: 'isVisible', op: '==', value: true }, { sort: 'order', direction: 'asc' }] },
+    { name: 'menuItems', filters: [{ sort: 'order', direction: 'asc' }] },
     { name: 'promotions' }
   ];
   const aborts = [];
@@ -756,8 +756,8 @@ try {
       const storeColdReads = clone(store.metrics.reads);
       const uniqueProbeHits = new Set(srv.probeHits.map(h => h.path)).size;
 
-      // Verify hidden menu items were excluded from reads, while categories remain intact so legacy items without categoryId still hide when their category is hidden.
-      assert.equal(storeColdReads.byCollection['menuItems:initial'], 26, 'Hidden menu items excluded by query');
+      // Hidden menu items are read and filtered client-side: a server-side isVisible filter needs a composite index production lacks. Categories remain intact so legacy items without categoryId still hide when their category is hidden.
+      assert.equal(storeColdReads.byCollection['menuItems:initial'], 30, 'All menu items read; hidden ones filtered client-side');
       assert.equal(storeColdReads.byCollection['categories:initial'], 6, 'Categories retained for legacy hidden-category checks');
       assert.equal(storeCold.cards, 26, 'Hidden menu items and categories excluded from rendered cards');
       // Verify offscreen lazy PNGs were NOT eagerly CORS-probed
