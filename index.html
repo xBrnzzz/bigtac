@@ -662,6 +662,7 @@
         import { cartExtras, countKind, priceVaries } from './assets/cart-extras.js';
         import { savedCustomer, saveCustomer, lastCart, saveLastCart, forgetCustomer } from './assets/returning-customer.js';
         import { watchDishImages } from './assets/dish-images.js';
+        import { cutoutPhoto } from './assets/cutout-photos.js';
         watchDishImages(document);
         import { i18n, t, setUiText, uiText } from './assets/i18n.js';
         import { renderStorefrontAppearance, renderStorefrontHours, withoutTransitions } from './assets/storefront-appearance.js';
@@ -1003,7 +1004,7 @@
             if(!categoriesReady||!itemsReady)return;
             allItems=rawMenuItems.filter(item=>menuListed(item,categoryRows)).map(item=>({...item,category:categoryFor(item,categoryRows)?.name||item.category}));
             allCategories=categoryRows.filter(row=>row.isVisible!==false).map(row=>row.name);
-            categoryImages=Object.fromEntries(categoryRows.map(row=>[row.name,row.image||'']));
+            categoryImages=Object.fromEntries(categoryRows.map(row=>[row.name,cutoutPhoto(row.image)||'']));
             const controls=document.getElementById('categoryFilters');
             const filledCategories=allCategories.filter(name=>allItems.some(item=>item.category===name));
             const nextCatKey=JSON.stringify(filledCategories);
@@ -1039,7 +1040,7 @@
             stopMenuItems?.();itemsReady=false;
             return new Promise(resolve=>{
                 stopMenuItems=onSnapshot(query(collection(db,'menuItems'),orderBy('order','asc')),snapshot=>{
-                    rawMenuItems=[];snapshot.forEach(row=>rawMenuItems.push({...row.data(),id:row.id}));
+                    rawMenuItems=[];snapshot.forEach(row=>rawMenuItems.push({...row.data(),imageUrl:cutoutPhoto(row.data().imageUrl),id:row.id}));
                     rawMenuItems.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
                     itemsReady=!snapshot.metadata?.fromCache;applyLiveCatalog();resolve();
                 },()=>{itemsReady=false;catalogError();resolve();});

@@ -2829,13 +2829,15 @@ body.is-table {
         flex-shrink:0
     }
 }
-/* A cut-out dish is shown whole on a plain tint, in the same frame as a photo. */
+/* A cut-out dish stands whole on the card itself, in the same space as a photo. */
 .product-card__media[data-cutout="true"] {
-    background:var(--app-soft)
+    background:none;
+    overflow:visible
 }
 .product-card__media[data-cutout="true"] img {
-    padding:7%;
-    object-fit:contain
+    padding:1%;
+    object-fit:contain;
+    filter:drop-shadow(0 8px 10px #00000040)
 }
 /* The delivery fee is a line of the bill, not a second total. */
 .sheet-scroll .total-row strong {
