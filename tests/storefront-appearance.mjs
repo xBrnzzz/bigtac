@@ -209,7 +209,22 @@ try {
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
     assert(await themed.locator('.theme-tabbar').isVisible(), 'Phones get the bottom tab bar');
-    assert(await themed.locator('#hero-photo').isHidden(), 'Phones open on the menu heading, not the photo poster');
+    // The hero shows the dish on phones too, and still leaves the first offer in view.
+    await themed.locator('#hero[data-cutout="true"]').waitFor();
+    assert.match(await themed.locator('#hero-photo').getAttribute('src'), /hero-dish\.webp$/, 'Without a saved photo, Charbon shows its own dish');
+    assert(await themed.evaluate(() => document.querySelector('.product-card').getBoundingClientRect().top + 60 < innerHeight), 'The first offer stays in view on phones');
+    const nameFits = () => themed.evaluate(() => {
+        const name = document.getElementById('hero-brand'), hero = document.getElementById('hero').getBoundingClientRect(), box = name.getBoundingClientRect();
+        return {inside:box.left >= hero.left - 1 && box.right <= hero.right + 1, share:box.width / hero.width, long:name.hasAttribute('data-long')};
+    });
+    let fitted = await nameFits();
+    assert(fitted.inside && !fitted.long && fitted.share > .9, 'The name fills the phone width');
+    await themed.evaluate(() => {__fixture.settings.restaurantName = 'Le Comptoir des Saveurs de Fès'; __fixture.emitSettings();});
+    fitted = await nameFits();
+    assert(fitted.inside && fitted.long, 'A long name wraps inside the page');
+    assert(await themed.locator('#hero-brand').evaluate(el => parseFloat(getComputedStyle(el).fontSize)) >= 40, 'A long name stays large');
+    await themed.evaluate(() => {delete __fixture.settings.restaurantName; __fixture.emitSettings();});
+    assert(!(await nameFits()).long);
     assert.equal(await themed.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(29, 29, 31)');
     assert.equal(await themed.locator('meta[name="theme-color"]').getAttribute('content'), '#141416');
     assert.equal(await themed.locator('#menuContent .product-card__choose').first().evaluate(el => getComputedStyle(el).borderRadius), '50%');
@@ -241,6 +256,7 @@ try {
     }
     await themed.setViewportSize({width:1366, height:900});
     assert(await themed.locator('.theme-tabbar').isHidden(), 'Desktop has no tab bar');
+    await themed.evaluate(() => { document.getElementById('hero-photo').src = 'assets/tacos-campaign.jpg'; });
     await themed.locator('#hero[data-cutout="false"]').waitFor({state:'attached'});
     assert.equal(await themed.locator('#hero-photo').evaluate(el => getComputedStyle(el).borderRadius), '24px', 'A photo hero stays framed');
     assert.equal(await themed.locator('#stickyFilterBar').evaluate(el => getComputedStyle(el).clipPath.startsWith('inset')), true, 'The sticky bar spans the page');

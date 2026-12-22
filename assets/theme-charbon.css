@@ -81,51 +81,62 @@
 }
 @media (hover:hover) { :root[data-site-theme="charbon"] .glovo-button:hover { background:#ffffff1c; text-decoration:none; } }
 
-/* ---------- Hero: headline with one accent line, a floating dish on the right ---------- */
+/* ---------- Hero: the restaurant's name as large as the screen allows, with the dish standing on it ----------
+   --hero-name-ratio is the name's width at a font size of 1, measured in storefront-appearance.js, so any name
+   fills the same width. #hero is the container: cqi is a share of its width, on phones and on wide screens. */
 :root[data-site-theme="charbon"] #hero {
-    max-width:1280px; margin:0 auto 12px; background:transparent; color:var(--ch-ink); overflow:visible;
-    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
-    min-height:min(680px,calc(100svh - var(--app-header)));
+    --hero-cap:min(40svh,360px);
+    container-type:inline-size;
+    grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto 1fr auto; column-gap:32px;
+    max-width:calc(1280px - 2 * var(--app-gutter)); margin:0 auto 12px;
+    min-height:min(720px,70vw,calc(100svh - var(--app-header) - var(--table-bar,0px)));
+    background:none; color:var(--ch-ink); overflow:visible;
+    & :is(.restaurant-intro__copy,.hero-message) { display:contents; }
+    & :is(h1,#hero-photo) { --hero-size:min(100cqi / var(--hero-name-ratio,3),var(--hero-cap)); }
+    & h1 {
+        grid-column:1/-1; grid-row:1; min-width:0; margin:18px 0 0; text-align:center;
+        font-family:var(--ch-display); font-weight:800; letter-spacing:0; text-transform:uppercase; color:inherit;
+    }
+    & .hero-lead { font-family:inherit; font-size:clamp(30px,3.6vw,54px); line-height:1; letter-spacing:0; color:inherit; }
+    & :is(.hero-name,.hero-name[data-custom]) {
+        width:max-content; max-width:none; margin:0 auto; font-family:inherit; font-size:var(--hero-size); line-height:.85;
+        letter-spacing:-.02em; white-space:nowrap; overflow-wrap:normal; color:inherit; transform:none; text-shadow:none;
+    }
+    /* A long name keeps a readable size and wraps instead of shrinking to one thin line. */
+    &:has([data-long]) :is(h1,#hero-photo) { --hero-size:clamp(44px,11cqi,120px); }
+    & .hero-name[data-long] { width:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; text-wrap:balance; line-height:.92; }
+    /* A cut-out (data-cutout="true", see dish-images.js) stands on the letters. A photo keeps its frame. */
+    &>img {
+        position:relative; inset:auto; grid-column:1/-1; grid-row:2; justify-self:center; clip-path:none;
+        width:min(76%,92svh,900px); height:auto; margin-top:calc(var(--hero-size) * -.16);
+        aspect-ratio:2.3; object-fit:cover; object-position:var(--site-photo-x,50%) 55%; border-radius:24px;
+    }
+    &[data-cutout="true"]>img {
+        aspect-ratio:auto; max-height:46svh; margin-top:calc(var(--hero-size) * -.33);
+        object-fit:contain; object-position:center; border-radius:0; filter:drop-shadow(0 20px 20px #0006);
+    }
+    &[data-cutout="true"]:has([data-long])>img { margin-top:calc(var(--hero-size) * -.2); }
+    & .hero-message>p { grid-column:1; grid-row:3; align-self:center; max-width:46ch; margin:0; color:inherit; font-size:var(--text-lg); font-weight:400; line-height:1.35; }
+    & .hero-links { grid-column:2; grid-row:3; align-self:center; justify-content:flex-end; gap:12px; margin:0; }
+    & .intro-cta {
+        min-height:52px; margin:0; padding:0 26px; gap:12px; border:0; border-radius:16px;
+        background:var(--ch-accent); color:var(--ch-on-accent); font-size:var(--text-sm); font-weight:600;
+    }
+    & .intro-cta svg { transform:rotate(-90deg); }
+    & .glovo-button { min-height:52px; padding:0 20px; }
+    & .hero-service-line {
+        grid-column:1/-1; grid-row:4; justify-content:flex-start; gap:8px 22px; flex-wrap:wrap;
+        padding:14px 0 12px; background:none; border:0; color:var(--ch-muted);
+    }
+    & .store-status { color:var(--ch-ink); font-weight:500; }
+    & .hero-service-line [data-mode] { font-weight:400; }
 }
-/* A photo stays a framed picture; a cut-out (data-cutout="true", see dish-images.js) stands on its own. */
-:root[data-site-theme="charbon"] #hero>img {
-    position:relative; inset:auto; grid-column:2; grid-row:1; align-self:center; justify-self:center;
-    width:min(calc(100% - 48px),620px); height:auto; aspect-ratio:5/4; object-fit:cover; clip-path:none;
-    object-position:var(--site-photo-x,50%) 55%; border-radius:24px; -webkit-mask-image:none; mask-image:none;
-    filter:none; box-shadow:none;
-}
-:root[data-site-theme="charbon"] #hero[data-cutout="true"]>img {
-    aspect-ratio:1; object-fit:contain; border-radius:0; box-shadow:none; filter:none;
-}
-:root[data-site-theme="charbon"] #hero .restaurant-intro__copy { padding:48px 0 48px clamp(24px,6vw,96px); }
-:root[data-site-theme="charbon"] #hero h1 {
-    margin:0 0 20px; font-family:var(--ch-font); font-weight:600; line-height:1.16; letter-spacing:-.015em;
-    text-transform:none; color:var(--ch-ink);
-}
-:root[data-site-theme="charbon"] #hero :is(.hero-lead,.hero-name,.hero-name[data-custom]) {
-    display:block; margin:0; font-family:var(--ch-display); font-size:clamp(48px,6.4vw,96px); font-weight:800;
-    line-height:1; letter-spacing:-.01em; text-transform:uppercase; transform:none; text-shadow:none;
-}
-:root[data-site-theme="charbon"] #hero .hero-lead { color:var(--ch-muted); }
-:root[data-site-theme="charbon"] #hero .hero-name { color:var(--ch-ink); }
-:root[data-site-theme="charbon"] #hero .hero-message>p { max-width:40ch; color:#cfcfd3; font-size:var(--text-sm); font-weight:400; line-height:1.65; }
-:root[data-site-theme="charbon"] #hero .hero-links { gap:12px; margin-top:30px; }
-:root[data-site-theme="charbon"] #hero .intro-cta {
-    min-height:52px; margin:0; padding:0 26px; gap:12px; border:0; border-radius:16px;
-    background:var(--ch-accent); color:var(--ch-on-accent); font-size:var(--text-sm); font-weight:600;
-}
-@media (hover:hover) { :root[data-site-theme="charbon"] #hero .intro-cta:hover { background:color-mix(in srgb,var(--ch-accent) 88%,#fff); } }
-:root[data-site-theme="charbon"] #hero .intro-cta svg { transform:rotate(-90deg); }
 [dir="rtl"]:root[data-site-theme="charbon"] #hero .intro-cta svg { transform:rotate(90deg); }
-:root[data-site-theme="charbon"] #hero .glovo-button { min-height:52px; padding:0 20px; }
-:root[data-site-theme="charbon"] #hero .hero-service-line {
-    grid-column:1; grid-row:2; justify-content:flex-start; gap:8px 22px; flex-wrap:wrap;
-    padding:0 0 36px clamp(24px,6vw,96px); background:none; border:0; color:var(--ch-muted);
+@media (hover:hover) { :root[data-site-theme="charbon"] #hero .intro-cta:hover { background:color-mix(in srgb,var(--ch-accent) 88%,#fff); } }
+@media (prefers-reduced-motion:no-preference) {
+    :root[data-site-theme="charbon"] #hero>img { animation:hero-dish-lands .55s cubic-bezier(.2,.8,.3,1) backwards; }
+    @keyframes hero-dish-lands { from { transform:translateY(28px); opacity:0; } }
 }
-:root[data-site-theme="charbon"] #hero .store-status { color:var(--ch-ink); font-weight:500; }
-:root[data-site-theme="charbon"] #hero .hero-service-line [data-mode] { font-weight:400; }
-[dir="rtl"]:root[data-site-theme="charbon"] #hero .restaurant-intro__copy { padding-inline:clamp(24px,6vw,96px) 0; }
-[dir="rtl"]:root[data-site-theme="charbon"] #hero .hero-service-line { padding-inline:clamp(24px,6vw,96px) 0; }
 
 /* ---------- Section headings ---------- */
 :root[data-site-theme="charbon"] :is(.discovery-row .section-heading h2,.store-menu-heading h2) {
@@ -375,32 +386,26 @@
     :root[data-site-theme="charbon"] #btnNavCart { display:none; }
     :root[data-site-theme="charbon"] #btnThemeSearch { border:1px solid #ffffff40; }
 
-    /* The menu comes first: a two-weight heading instead of the photo poster. */
-    :root[data-site-theme="charbon"] #hero { display:block; min-height:0; margin:0 0 4px; }
-    :root[data-site-theme="charbon"] #hero>img { display:none; }
-    /* A compact two-weight heading, then one line of status chips: no poster, no repeated paragraph. */
-    :root[data-site-theme="charbon"] #hero { background:none; }
-    :root[data-site-theme="charbon"] #hero .restaurant-intro__copy,
-    [dir="rtl"]:root[data-site-theme="charbon"] #hero .restaurant-intro__copy { display:block; padding:18px 2px 0; }
-    :root[data-site-theme="charbon"] #hero .hero-message { text-align:start; }
-    :root[data-site-theme="charbon"] #hero h1 { margin:0; }
-    :root[data-site-theme="charbon"] #hero .hero-lead { font-size:var(--text-xl); color:var(--ch-muted); line-height:1.05; }
-    :root[data-site-theme="charbon"] #hero :is(.hero-name,.hero-name[data-custom]) { font-size:clamp(44px,13vw,72px); line-height:.95; margin:0; }
-    /* The owner writes this line in the editor, so it stays visible: small and quiet under the heading. */
-    :root[data-site-theme="charbon"] #hero .hero-message>p { display:block; margin:6px 0 0; color:var(--ch-muted); font-size:var(--text-sm); line-height:1.5; }
-    :root[data-site-theme="charbon"] #hero .hero-links { flex-direction:column; align-items:stretch; gap:2px; margin-top:14px; }
-    :root[data-site-theme="charbon"] #hero .intro-cta { flex:none; width:100%; min-height:50px; justify-content:center; }
-    :root[data-site-theme="charbon"] #hero .glovo-button {
-        flex:none; align-self:center; min-height:44px; padding:0 12px; border:0; background:none; color:var(--ch-muted);
-        font-size:var(--text-xs); text-decoration:underline; text-underline-offset:3px;
+    /* The same hero in one column, short enough to leave the first offer in view. */
+    :root[data-site-theme="charbon"] #hero {
+        --hero-cap:170px;
+        grid-template-columns:minmax(0,1fr); grid-template-rows:auto; min-height:0; margin:0 0 4px;
+        & h1 { margin-top:16px; }
+        & .hero-lead { font-size:30px; }
+        &>img { width:100%; }
+        &[data-cutout="true"]>img { width:104%; max-width:none; max-height:30svh; }
+        & .hero-message>p { grid-column:1; justify-self:center; margin-top:4px; text-align:center; font-size:var(--text-md); }
+        & .hero-links { grid-column:1; grid-row:4; flex-direction:column; align-items:stretch; gap:2px; margin-top:12px; }
+        & .intro-cta { flex:none; width:100%; min-height:50px; justify-content:center; }
+        & .glovo-button {
+            flex:none; align-self:center; min-height:44px; padding:0 12px; border:0; background:none; color:var(--ch-muted);
+            font-size:var(--text-xs); text-decoration:underline; text-underline-offset:3px;
+        }
+        & .glovo-button svg { width:14px; height:14px; }
+        & .hero-service-line { grid-row:5; justify-content:center; gap:6px 12px; padding:10px 0 0; font-size:var(--text-xs); }
+        & .hero-service-line .restaurant-services { flex-wrap:nowrap; gap:12px; font-size:var(--text-xs); }
+        & .store-status { flex:none; padding:4px 10px; border:1px solid var(--ch-line); border-radius:999px; background:var(--ch-faint); font-size:var(--text-xs); }
     }
-    :root[data-site-theme="charbon"] #hero .glovo-button svg { width:14px; height:14px; }
-    :root[data-site-theme="charbon"] #hero .hero-service-line,
-    [dir="rtl"]:root[data-site-theme="charbon"] #hero .hero-service-line {
-        flex-wrap:wrap; gap:6px 12px; padding:12px 2px 0; font-size:var(--text-xs);
-    }
-    :root[data-site-theme="charbon"] #hero .hero-service-line .restaurant-services { flex-wrap:nowrap; gap:12px; font-size:var(--text-xs); }
-    :root[data-site-theme="charbon"] #hero .store-status { flex:none; padding:4px 10px; border:1px solid var(--ch-line); border-radius:999px; background:var(--ch-faint); font-size:var(--text-xs); }
 
     /* Cards lose their frame: dish, name, short line, price and a small round "+". */
     :root[data-site-theme="charbon"] .store-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px 14px; }
@@ -480,7 +485,7 @@
     --app-tint:color-mix(in srgb,var(--ch-ink) 8%,var(--site-surface));
     --app-tint-ink:var(--ch-ink);
 
-    & .store-nav a, & #hero .hero-message>p { color:var(--ch-muted); }
+    & .store-nav a { color:var(--ch-muted); }
     & .quantity-control button { background:var(--site-surface); color:var(--ch-ink); box-shadow:inset 0 0 0 1px var(--ch-line); }
     & :is(.lang-menu,.modal-panel,.app-toast:not(.is-error),.theme-tabbar) {
         background:var(--site-surface); color:var(--site-surface-ink); box-shadow:var(--ch-shadow);
@@ -551,11 +556,6 @@
    Header, hero, offers, best sellers, menu and footer share the same 1280px column and side gutter,
    so every section starts on the same left edge. Backgrounds and the sticky bar still run edge to edge. */
 :root[data-site-theme="charbon"] .store-header__inner { max-width:1280px; margin-inline:auto; }
-:root[data-site-theme="charbon"] #hero { max-width:calc(1280px - 2 * var(--app-gutter)); }
-:root[data-site-theme="charbon"] #hero .restaurant-intro__copy,
-[dir="rtl"]:root[data-site-theme="charbon"] #hero .restaurant-intro__copy,
-:root[data-site-theme="charbon"] #hero .hero-service-line,
-[dir="rtl"]:root[data-site-theme="charbon"] #hero .hero-service-line { padding-inline:0; }
 :root[data-site-theme="charbon"] :is(#promotions,#popular):not(.hidden) {
     max-width:1280px; margin-inline:auto; padding-inline:var(--app-gutter);
 }
