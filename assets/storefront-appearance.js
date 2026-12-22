@@ -6,10 +6,10 @@ export const languages = [['fr', 'Français'], ['en', 'English'], ['ar', 'الع
 const glovoLabels = {fr: 'Commander sur Glovo', en: 'Order on Glovo', ar: 'اطلب عبر Glovo'};
 
 export const paletteFields = [
-    ['accent', 'Boutons et accents', '#c84a13'],
+    ['accent', 'Boutons et accents', '#b8410e'],
     ['background', 'Fond de page', '#fbf8f3'],
     ['surface', 'Cartes et navigation', '#fffdfa'],
-    ['hero', 'Fond du bandeau', '#ff762e'],
+    ['hero', 'Fond du bandeau', '#e85c14'],
     ['footer', 'Fond du pied de page', '#221d19'],
     ['glovo', 'Fond du bouton Glovo', '#ffc244']
 ];

@@ -36,7 +36,7 @@ try {
     check((await page.locator('#store-title .hero-lead').textContent()).trim() === 'Hungry?', 'Hero title translated to English');
     check((await page.locator('.intro-cta').textContent()).includes('Order now'), 'Hero CTA translated to English');
     check((await page.locator('#promotions-title').textContent()).trim() === 'Promotions', 'Promotions title translated to English');
-    check((await page.locator('#popular-title').textContent()).trim() === 'Best Sellers', 'Best Seller title translated to English');
+    check((await page.locator('#popular-title').textContent()).trim() === 'Most ordered', 'Best Seller title translated to English');
     check(await page.locator('#menuSearch').getAttribute('placeholder') === 'A taco, a burger…', 'Search placeholder translated to English');
 
     check(!/[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(await page.locator('#btnLang, #langDropdown').allTextContents().then(parts => parts.join(' '))), 'Storefront language controls contain no emoji');

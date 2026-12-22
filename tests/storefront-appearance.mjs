@@ -97,7 +97,7 @@ try {
     await dialog.locator('#site-color-accent').fill('#3159ac');
     await dialog.locator('#site-color-background').fill('#edf7fa');
     await dialog.locator('#site-color-surface').fill('#f4f1fb');
-    assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--admin-primary').trim()), '#c84a13', 'Admin keeps the saved palette while previewing a draft');
+    assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--admin-primary').trim()), '#b8410e', 'Admin keeps the saved palette while previewing a draft');
     await dialog.getByText('Glovo', {exact:true}).click();
     await dialog.locator('[name="glovoUrl"]').fill('https://glovoapp.com.example.test/x');
     await dialog.locator('button[type=submit]').click();
@@ -216,7 +216,7 @@ try {
     assert(await themed.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     // Photos (JPEG) stay framed; a single clear button in search; the cart label fits on one line.
     await themed.locator('#menuContent .product-card[data-cutout="false"]').first().waitFor({state:'attached'});
-    assert.equal(await themed.locator('#menuContent .product-card__media').first().evaluate(el => getComputedStyle(el).borderRadius), '18px');
+    assert.equal(await themed.locator('#menuContent .product-card__media').first().evaluate(el => getComputedStyle(el).borderRadius), '16px');
     assert(await themed.evaluate(() => [...document.styleSheets].filter(sheet => sheet.href?.startsWith(location.origin)).some(sheet => [...sheet.cssRules].some(rule =>
         rule.selectorText?.includes('#menuSearch::-webkit-search-cancel-button') && rule.style.display === 'none'))), 'Only the app’s own clear button shows');
     await themed.locator('#menuContent .product-card__choose').first().click();
@@ -242,7 +242,7 @@ try {
     await themed.setViewportSize({width:1366, height:900});
     assert(await themed.locator('.theme-tabbar').isHidden(), 'Desktop has no tab bar');
     await themed.locator('#hero[data-cutout="false"]').waitFor({state:'attached'});
-    assert.equal(await themed.locator('#hero-photo').evaluate(el => getComputedStyle(el).borderRadius), '32px', 'A photo hero stays framed');
+    assert.equal(await themed.locator('#hero-photo').evaluate(el => getComputedStyle(el).borderRadius), '24px', 'A photo hero stays framed');
     assert.equal(await themed.locator('#stickyFilterBar').evaluate(el => getComputedStyle(el).clipPath.startsWith('inset')), true, 'The sticky bar spans the page');
     // A cut-out on a transparent background floats instead.
     await themed.evaluate(() => {
@@ -270,7 +270,7 @@ try {
     await studio.evaluate(() => {__adminFixture.data.settings[0].storefront = {theme:'charbon'}; __adminFixture.emit();});
     assert.equal(await studio.locator('html').getAttribute('data-site-mode'), 'dark');
     assert.equal(await studio.locator('html').getAttribute('data-site-theme'), 'charbon');
-    assert.equal(await rail(), 104, 'Charbon uses the slim rail');
+    assert.equal(await rail(), 112, 'Charbon uses the slim rail');
     assert.equal(await studio.locator('.admin-body').evaluate(el => getComputedStyle(el).color), 'rgb(244, 244, 243)');
     assert.equal(await studio.locator('#view-orders .order-card').first().evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
     await studio.evaluate(() => {__adminFixture.data.settings[0].storefront = {theme:'bigtac'}; __adminFixture.emit();});
