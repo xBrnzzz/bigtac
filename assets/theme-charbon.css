@@ -248,7 +248,7 @@
 :root[data-site-theme="charbon"] .store-search input:focus-visible { outline:none; }
 :root[data-site-theme="charbon"] .store-search input::placeholder { color:var(--ch-muted); }
 :root[data-site-theme="charbon"] .filter-btn-pill {
-    position:relative; min-height:44px; padding:0 4px 0 18px; border:0; border-radius:0; background:none;
+    position:relative; min-height:44px; padding:0 16px 0 18px; border:0; border-radius:0; background:none;
     color:var(--ch-muted); font-weight:500; box-shadow:none;
 }
 :root[data-site-theme="charbon"] .filter-btn-pill::before {
@@ -258,7 +258,7 @@
 @media (hover:hover) { :root[data-site-theme="charbon"] .filter-btn-pill:hover { background:none; color:var(--ch-ink); } }
 :root[data-site-theme="charbon"] .filter-btn-pill[aria-current="true"] { background:none; color:var(--ch-ink); font-weight:600; }
 :root[data-site-theme="charbon"] .filter-btn-pill[aria-current="true"]::before { opacity:1; }
-:root[data-site-theme="charbon"] #categoryFilters { gap:14px; }
+:root[data-site-theme="charbon"] #categoryFilters { gap:2px; }
 :root[data-site-theme="charbon"] .store-product-grid { gap:30px 22px; padding-bottom:24px; }
 @media (min-width:768px) {
     :root[data-site-theme="charbon"] .store-product-grid { grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); }
@@ -575,3 +575,25 @@
     :root[data-site-theme="charbon"] #menuContent .store-product-grid>.product-card:only-child { padding:0; }
 }
 :root[data-site-theme="charbon"] #promotionsGrid.featured-grid:has(>.product-card:only-child) { grid-auto-columns:100%; }
+
+/* ---------- Menu cards: the dish stands on the card's upper edge ----------
+   The card starts about 70% of the way down the picture. Both margins are a share of the card's width, so the
+   card and the picture move together at every size and all cards in a row start on the same line.
+   A photo without a cut-out sits a little narrower, so it reads as a picture placed on the card. */
+:root[data-site-theme="charbon"] #menuContent .store-product-grid>.product-card:not(:only-child) {
+    --dish-rise:52%;
+    margin-top:var(--dish-rise);
+    & .product-card__media { margin-top:calc(-1 * var(--dish-rise) - 10px); overflow:visible; background:none; }
+    & .product-card__media::after { content:none; }
+    & .product-card__media img { object-position:center bottom; }
+    & .product-card__media:not([data-cutout="true"]) img { inset:0 8%; width:84%; border-radius:16px; object-position:center; }
+}
+@media (max-width:767px) {
+    :root[data-site-theme="charbon"] #menuContent .store-product-grid>.product-card:not(:only-child) {
+        --dish-rise:58%;
+        padding:8px 10px 12px; border:1px solid var(--ch-line); border-radius:20px; background:var(--ch-glass);
+        & .product-card__media { aspect-ratio:1/.9; margin-bottom:8px; }
+    }
+}
+/* Keyboard focus on a category: a rounded ring that follows the design instead of a square box. */
+:root[data-site-theme="charbon"] .filter-btn-pill:focus-visible { outline:2px solid var(--ch-ink); outline-offset:-3px; border-radius:999px; }
