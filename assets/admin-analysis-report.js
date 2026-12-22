@@ -71,9 +71,9 @@ export function createAnalysisReport(root, onFilter, onRefresh) {
         const model = analyzeOrders(orders, now, timezone, period, node('service').value, month);
         const locale = i18n.getLang() + '-MA';
         const number = new Intl.NumberFormat(locale);
-        const currency = new Intl.NumberFormat(locale, {style:'currency',currency:'MAD',currencyDisplay:'code',minimumFractionDigits:2});
+        const currency = new Intl.NumberFormat(locale, {minimumFractionDigits:2,maximumFractionDigits:2});
         const percent = new Intl.NumberFormat(locale, {style:'percent',maximumFractionDigits:1});
-        const money = value => value === null ? '—' : currency.format(value).replace(/[\u00a0\u202f](?=MAD)/, ' ');
+        const money = value => value === null ? '—' : `${currency.format(value)} DH`;
         const date = (key, options) => new Intl.DateTimeFormat(locale,{timeZone:'UTC',...options}).format(new Date(key+'T12:00:00Z'));
         const dayLabel = day => date(day.key,{day:'numeric',month:'short'});
         const monthly = period === 'month';

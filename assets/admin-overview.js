@@ -8,9 +8,9 @@ import {orderNumber,recordedItems,orderAmount,serviceName,statusName} from './ad
 import { t, i18n, uiText, uiMarkup } from './i18n.js';
 import { icon } from './admin-icons.js';
 
-const MAD_FORMATTER = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD', minimumFractionDigits: 2 });
+const DH_FORMATTER = new Intl.NumberFormat('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const INT_FORMATTER = new Intl.NumberFormat('fr-MA');
-const money = value => value == null ? '—' : MAD_FORMATTER.format(value).replace(/[\u00a0\u202f]/g, ' ');
+const money = value => value == null ? '—' : `${DH_FORMATTER.format(value).replace(/[\u00a0\u202f]/g, ' ')} DH`;
 const integer = value => INT_FORMATTER.format(value);
 const fmtCache = new Map();
 function cachedDateFmt(key, locale, options) {
@@ -154,7 +154,7 @@ export function createOverview(container, navigate, openOrder) {
             const late = summary.preparing.filter(order => { const since = timestampDate(order.confirmedAt); return since && now - since > prepMinutes * 60000; }).length;
             const known = summary.preparing.filter(order=>timestampDate(order.confirmedAt)).length;
             set('delay', uiText('Préparation au-delà de {threshold} min : {late} sur {known} commande(s) horodatée(s). {missing} sans heure de confirmation.',{threshold:prepMinutes,late,known,missing:summary.preparing.length-known}));
-        } else set('delay', uiText('Retards de préparation : seuil ou horodatage fiable non configuré.'));
+        } else set('delay', '');
         set('store', config._unavailable ? uiText('Statut du restaurant indisponible.') : `${uiText(config.isOpen === false ? 'Restaurant fermé' : 'Restaurant ouvert')} · ${uiText(config.whatsappMode ? 'Commandes WhatsApp' : 'Commandes sur le site')}`);
         if (focused && !focused.isConnected) {
             const candidates = [...page.querySelectorAll('a[' + focusKey + ']')];

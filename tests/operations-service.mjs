@@ -26,6 +26,11 @@ try{
   config.openingHours=Array.from({length:7},()=>({closed:false,start:'10:00',end:'23:00',futureMetadata:'retain'}));
   await service.settings({openingHours:config.openingHours.map(day=>({closed:day.closed,start:day.start,end:'22:00'}))},{...config});check(config.openingHours.every(day=>day.futureMetadata==='retain'&&day.end==='22:00'),'unknown schedule metadata retained');
   check(await deny(()=>service.settings({deliveryFee:0},{...config})),'price-sensitive setting rejected');
+  const beforePause={...config},open=config.isOpen;await service.pause(20);
+  check(config.pausedUntil>Date.now()+19*60000&&config.pausedUntil<=Date.now()+20*60000&&config.isOpen===open,'pause sets one end time and leaves the restaurant open');
+  await service.settings({whatsappMode:false},beforePause);check(config.pausedUntil>Date.now(),'a pause does not block or lose a settings save');
+  check(await deny(()=>service.pause(600))&&await deny(()=>service.pause(-5)),'invalid pauses rejected');
+  await service.pause(0);check(config.pausedUntil===null,'orders resume at once');
   const expected={...config};config.restaurantName='Other editor';check(await deny(()=>service.settings({restaurantName:'Overwrite'},expected)),'stale settings rejected');
   fixture.data.users[0].disabled=true;check(await deny(()=>service.offer({id:'blocked',patch:{name:'Offer',price:10}})),'revoked actor rejected');
   check(JSON.stringify(fixture.data.orders.filter(o=>o.status==='delivered'))===history,'history untouched');

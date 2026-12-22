@@ -657,7 +657,7 @@
 
         import {available as menuAvailable,listed as menuListed,categoryFor,cartMenuIssue,fingerprint as menuFingerprint} from './assets/menu-model.js';
         import { buildCustomizationSteps, choiceRules, selectionIssue, customizationPrice, cartSelections, cartChoiceSelections, optionSnapshot, moneyCents } from './assets/customization.js';
-        import {promotionState,orderingAvailable,safeURL,compareOfferOrder} from './assets/operations-model.js';
+        import {promotionState,orderingAvailable,pausedUntil,safeURL,compareOfferOrder} from './assets/operations-model.js';
         import { setupCarousel } from './assets/carousels.js';
         import { cartExtras, countKind, priceVaries } from './assets/cart-extras.js';
         import { savedCustomer, saveCustomer, lastCart, saveLastCart, forgetCustomer } from './assets/returning-customer.js';
@@ -966,9 +966,23 @@
         const modes=['livraison','emporter','sur_place'];
         const profileDefaults={address:document.getElementById('footer-address').textContent,map:document.getElementById('footer-directions').href,instagram:document.getElementById('footer-instagram').href};
         function storeAvailable(){return configReady&&modes.some(mode=>orderingAvailable(appConfig,mode));}
+        let pauseTimer;
+        // A pause ends by itself: the page says when, and reopens at that moment without a reload.
+        function renderPause(){
+            const until=configReady?pausedUntil(appConfig):null;
+            clearTimeout(pauseTimer);
+            if(until)pauseTimer=setTimeout(()=>{applyRestaurantConfig();updateCartUI();},until-Date.now()+500);
+            const time=until?new Intl.DateTimeFormat(i18n.getLang()+'-MA',{timeZone:appConfig.reportingTimezone||'Africa/Casablanca',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(until):'';
+            const title=document.querySelector('#closedBanner strong'),text=document.querySelector('#closedBanner span');
+            title.textContent=until?uiText('Petite pause en cuisine.'):t('hero.closed_title');
+            text.textContent=until?uiText('Les commandes reprennent à {time}. Votre panier est gardé.',{time}):t('hero.closed_desc');
+            return time;
+        }
+        const unavailableMessage=()=>pausedUntil(appConfig)?`${uiText('Petite pause en cuisine.')} ${uiText('Les commandes reprennent à {time}. Votre panier est gardé.',{time:renderPause()})}`:t('service.unavailable');
         function applyRestaurantConfig(){
             if (!configRead) return;
-            const open=storeAvailable(),status=document.getElementById('storeStatus');status.textContent=open?t('hero.status_open'):t('hero.unavailable');status.classList.toggle('is-open',open);status.classList.toggle('is-closed',!open);document.getElementById('closedBanner').classList.toggle('hidden',open);
+            const paused=renderPause();
+            const open=storeAvailable(),status=document.getElementById('storeStatus');status.textContent=open?t('hero.status_open'):paused?uiText('En pause jusqu’à {time}',{time:paused}):t('hero.unavailable');status.classList.toggle('is-open',open);status.classList.toggle('is-closed',!open);document.getElementById('closedBanner').classList.toggle('hidden',open);
             renderStorefrontAppearance(document, appConfig, {language:i18n.getLang(),translate:t,open,table:!!urlTable,preferredMode:localStorage.getItem('bigtacStoreMode:' + appConfig.storefront?.theme)});
             applyTheme();
             renderDeliveryFee();
@@ -1578,7 +1592,7 @@
             document.getElementById('cartMenuWarning').hidden=!catalogIssue;
             document.getElementById('cartMenuWarning').textContent=catalogIssue;
             checkoutButton.disabled = !cart.length || !storeAvailable() || !stockReady || !!catalogIssue;
-            checkoutButton.textContent = !storeAvailable() ? t('hero.closed_title', 'Le restaurant est fermé') : !stockReady ? (i18n.getLang() === 'ar' ? 'جارٍ التحقق من القائمة…' : i18n.getLang() === 'en' ? 'Checking menu…' : 'Vérification de la carte…') : catalogIssue ? (i18n.getLang() === 'ar' ? 'تحقق من السلة' : i18n.getLang() === 'en' ? 'Check cart' : 'Vérifier le panier') : t('cart.checkout', 'Passer commande');
+            checkoutButton.textContent = !storeAvailable() ? (pausedUntil(appConfig) ? uiText('En pause jusqu’à {time}', {time:renderPause()}) : t('hero.closed_title', 'Le restaurant est fermé')) : !stockReady ? (i18n.getLang() === 'ar' ? 'جارٍ التحقق من القائمة…' : i18n.getLang() === 'en' ? 'Checking menu…' : 'Vérification de la carte…') : catalogIssue ? (i18n.getLang() === 'ar' ? 'تحقق من السلة' : i18n.getLang() === 'en' ? 'Check cart' : 'Vérifier le panier') : t('cart.checkout', 'Passer commande');
             if (cartChanged) refreshIcons();
         };
         window.updateCartItemQty = (index, change) => {
@@ -1610,7 +1624,7 @@
 
         function verifyCartMenu(mode=null) {
             allPromotions=rawPromotions.filter(p=>promotionState(p)==='active');
-            if(!storeAvailable()||mode&&(!modes.includes(mode)||!orderingAvailable(appConfig,mode))){showToast(t('service.unavailable'),'error');return false;}
+            if(!storeAvailable()||mode&&(!modes.includes(mode)||!orderingAvailable(appConfig,mode))){showToast(unavailableMessage(),'error');return false;}
             const issue=!stockReady?t('cart.verify'):cartMenuIssue(cart,rawMenuItems,categoryRows,allPromotions,t);
             if(issue){showToast(issue,'error');return false;}return true;
         }
@@ -1691,7 +1705,7 @@
         }
         let contactFor = '';
         window.selectService = (type, from = 'serviceModal') => {
-            if(!modes.includes(type)||!storeAvailable()||!orderingAvailable(appConfig,type)){showToast(t('service.unavailable'),'error');return;}
+            if(!modes.includes(type)||!storeAvailable()||!orderingAvailable(appConfig,type)){showToast(unavailableMessage(),'error');return;}
             checkoutData.type = type;
             syncTableCheckout();
             contactFor = '';

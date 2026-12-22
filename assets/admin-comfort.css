@@ -1,0 +1,198 @@
+/* Comfort during service: a kitchen screen to read from a metre away, one colour per order step,
+   one width for Settings, and words under the phone icons. Loaded last, for every theme. */
+:root {
+    --step-waiting:#f2b632;  --step-waiting-ink:#2a1e02;
+    --step-kitchen:#2b5cb8;  --step-kitchen-ink:#fff;
+    --step-ready:#1f7a53;    --step-ready-ink:#fff;
+}
+
+/* ---------- One colour per step: the dot, the column and the button that moves the order on ---------- */
+:root:root #view-orders [data-tone=waiting], .order-steps [data-step=pending] { --step:var(--step-waiting); --step-ink:var(--step-waiting-ink); }
+:root:root #view-orders [data-tone=cooking], .order-steps [data-step=confirmed] { --step:var(--step-kitchen); --step-ink:var(--step-kitchen-ink); }
+:root:root #view-orders [data-tone=handoff], .order-steps [data-step=en_livraison] { --step:var(--step-ready); --step-ink:var(--step-ready-ink); }
+:root:root #view-orders [data-tone=finished], .order-steps [data-step=delivered] { --step:var(--admin-muted); --step-ink:var(--admin-surface); }
+:is(#view-orders,#order-detail) .order-actions .primary[data-transition=confirmed] { --step:var(--step-waiting); --step-ink:var(--step-waiting-ink); }
+:is(#view-orders,#order-detail) .order-actions .primary[data-transition=en_livraison] { --step:var(--step-kitchen); --step-ink:var(--step-kitchen-ink); }
+:is(#view-orders,#order-detail) .order-actions .primary[data-transition=delivered] { --step:var(--step-ready); --step-ink:var(--step-ready-ink); }
+:is(#view-orders,#order-detail) .order-actions .primary[data-transition]:not(:disabled) {
+    background:var(--step)!important; border-color:var(--step)!important; color:var(--step-ink)!important; box-shadow:none!important;
+}
+@media (hover:hover) { :is(#view-orders,#order-detail) .order-actions .primary[data-transition]:not(:disabled):hover { background:color-mix(in srgb,var(--step) 88%,#000)!important; } }
+:root:root #view-orders .order-actions .primary[data-transition], :root:root #order-detail .order-actions .primary[data-transition] { min-height:48px; font-size:15px; font-weight:700; }
+
+/* Column titles are quiet: a dot, a word and a number. */
+:root:root #view-orders .orders-column > header {
+    min-height:0; padding:4px 4px 10px; border:0; border-radius:0; background:none; color:var(--admin-text); box-shadow:none;
+}
+:root:root #view-orders .orders-column > header h3 { display:flex; align-items:center; gap:9px; color:var(--admin-text); font-size:17px; font-weight:700; }
+:root:root #view-orders .orders-column > header h3::before { content:""; flex:none; width:11px; height:11px; border-radius:50%; background:var(--step); box-shadow:none; }
+:root:root #view-orders .orders-column > header h3 > svg, #view-orders .orders-column > header p { display:none; }
+:root:root #view-orders .orders-column > header > span {
+    display:grid; place-items:center; width:auto; min-width:28px; height:28px; padding:0 8px; border:0; border-radius:999px;
+    background:var(--admin-raised); color:var(--admin-text); font-size:15px; font-weight:700;
+}
+:root:root #view-orders .order-card { border-top-color:var(--admin-border)!important; border-top-width:1px!important; }
+:root:root #view-orders .orders-tabs button[data-tone]::before { background:var(--step)!important; box-shadow:none!important; }
+/* The column already says the status. */
+@media (min-width:768px) { #view-orders[data-tab=all] .order-ticket-time .order-status { display:none; } }
+
+/* Finished orders wait behind their own tab instead of taking a quarter of the board. */
+:root:root #view-orders[data-tab=all] #col-history { display:none!important; }
+@media (min-width:1100px) { #view-orders[data-tab=all]:not([data-kitchen=true]) .orders-board { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* The whole card opens the order, so the arrow is only for keyboards and screen readers. */
+:root:root #view-orders .order-card { cursor:pointer; }
+:root:root #view-orders .order-detail-link:not(:focus-visible) { position:absolute; width:1px; height:1px; min-width:0; min-height:0; padding:0; border:0; overflow:hidden; clip-path:inset(50%); }
+:root:root #view-orders .order-product-title { font-size:16px; }
+:root:root #view-orders :is(.order-options,.order-instructions,.order-service,.order-age) { font-size:14px; }
+:root:root #view-orders .order-card-total span { font-size:13px; }
+
+/* The hidden arrow no longer needs a column, so the action uses the whole card. */
+:root:root #view-orders .order-ticket-footer .order-actions { grid-column:1/-1; display:flex; width:100%; }
+:root:root #view-orders .order-ticket-footer .order-actions .primary { flex:1 1 auto; }
+
+/* ---------- Kitchen: only the orders, large ---------- */
+@media (min-width:1000px) { :root .admin-body #admin-app[data-kitchen] { grid-template-columns:minmax(0,1fr); } }
+#admin-app[data-kitchen] :is(.admin-sidebar,.admin-bottom-nav) { display:none!important; }
+:root:root #view-orders[data-kitchen=true] :is(.orders-tabs,.orders-search-row) { display:none!important; }
+:root:root #view-orders[data-kitchen=true] .orders-toolbar { justify-content:flex-end; }
+:root:root #view-orders[data-kitchen=true] .orders-board { display:block!important; }
+:root:root #view-orders[data-kitchen=true] .orders-column[data-column=confirmed] { display:block!important; }
+:root:root #view-orders[data-kitchen=true] .orders-list {
+    display:grid!important; grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))!important; align-items:start; gap:18px; padding:4px 0 24px; max-height:none; overflow:visible;
+}
+:root:root #view-orders[data-kitchen=true] .order-card { width:100%; min-width:0; max-width:none; padding:20px!important; border-radius:16px; }
+:root:root #view-orders[data-kitchen=true] .order-card > * { padding-inline:0!important; margin-inline:0!important; }
+:root:root #view-orders[data-kitchen=true] .order-open strong { font-size:30px; line-height:1.1; }
+:root:root #view-orders[data-kitchen=true] .order-age { padding:6px 12px; font-size:18px; font-weight:700; }
+:root:root #view-orders[data-kitchen=true] .order-service { font-size:18px; }
+:root:root #view-orders[data-kitchen=true] .order-status { display:none; }
+:root:root #view-orders[data-kitchen=true] .order-products li { padding-block:10px; }
+:root:root #view-orders[data-kitchen=true] .order-product-title { font-size:26px; line-height:1.25; font-weight:700; }
+:root:root #view-orders[data-kitchen=true] .order-product-title strong > span { width:auto; min-width:44px; height:auto; padding:2px 8px; font-size:24px; }
+:root:root #view-orders[data-kitchen=true] .order-products li { padding-inline-start:64px; }
+:root:root #view-orders[data-kitchen=true] .order-product-title > strong { font-size:26px; font-weight:700; }
+:root:root #view-orders[data-kitchen=true] .order-ticket-footer { display:block; border-top:0!important; padding-block:14px 0; }
+:root:root #view-orders[data-kitchen=true] .order-ticket-footer::before, :root:root #view-orders[data-kitchen=true] .order-ticket-footer::after { display:none; }
+:root:root #view-orders[data-kitchen=true] .order-actions { display:flex; }
+:root:root #view-orders[data-kitchen=true] .order-actions .primary { flex:1 1 100%; width:100%; }
+:root:root #view-orders[data-kitchen=true] .order-options { margin-top:6px; color:var(--admin-text); font-size:20px; line-height:1.4; font-weight:700; }
+:root:root #view-orders[data-kitchen=true] .order-options b { font-weight:400; color:var(--admin-muted); }
+:root:root #view-orders[data-kitchen=true] .order-instructions { padding:12px 14px; border:0; border-radius:8px; background:var(--step-waiting); color:var(--step-waiting-ink); font-size:20px; line-height:1.35; font-weight:700; }
+:root:root #view-orders[data-kitchen=true] .order-instructions :is(b,p,svg) { color:inherit; font-size:inherit; }
+:root:root #view-orders[data-kitchen=true] .order-actions .primary[data-transition] { min-height:64px; font-size:20px; }
+
+@media (max-width:767px) {
+    :root:root #view-orders[data-kitchen=true] .order-products li { padding-inline-start:54px; }
+    :root:root #view-orders[data-kitchen=true] .order-product-title > strong { font-size:24px; }
+}
+
+/* The customer's words matter more than their label. */
+:root:root #view-orders[data-kitchen=true] .order-instructions { display:block; margin-top:10px; }
+:root:root #view-orders[data-kitchen=true] .order-instructions b { display:block; float:none; width:auto; margin:0 0 2px; font-size:14px; font-weight:500; }
+:root:root #view-orders[data-kitchen=true] .order-instructions p { margin:0; padding:0; }
+:root:root #view-orders[data-kitchen=true] .order-card-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+
+/* A pause is used under pressure: it keeps its word where there is room. */
+@media (min-width:1100px) {
+    :root:root:root #view-orders .orders-utilities #orders-pause:not([hidden]) { display:inline-flex; width:auto; gap:8px; padding-inline:14px; border-radius:999px; font-size:14px; }
+    :root:root:root #view-orders .orders-utilities #orders-pause > span { display:inline; }
+}
+
+/* ---------- Order detail ---------- */
+#order-detail h3, #order-detail h3 svg { color:var(--admin-text)!important; }
+.order-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:0 0 20px; padding:0; list-style:none; }
+.order-steps li { padding-top:10px; border-top:5px solid var(--admin-border); color:var(--admin-muted); font-size:13px; line-height:1.3; }
+.order-steps li:not([data-state=next]) { border-color:var(--step); }
+.order-steps li[data-state=current] { color:var(--admin-text); font-weight:700; }
+.order-detail .order-customer h3 { margin:0 0 4px; font-size:20px; }
+.order-detail .order-customer p { margin:2px 0; font-size:16px; }
+.order-detail .order-customer .order-customer-phone { font-size:20px; font-weight:700; }
+.order-detail .order-customer .order-contact-actions { margin-top:12px; }
+.order-detail .order-contact-link { min-height:44px; font-size:14px; }
+.order-detail .order-product-title { font-size:16px; }
+.order-detail :is(.order-detail-meta,.admin-breakdown,.order-timeline li,.order-options) { font-size:14px; }
+
+/* ---------- Pause ---------- */
+#admin-app button#admin-store-status { cursor:pointer; min-height:36px; }
+#admin-app button#admin-store-status:disabled { cursor:default; opacity:1; }
+#admin-app #admin-store-status[data-paused=true] { background:var(--step-waiting); color:var(--step-waiting-ink); }
+.admin-store-dialog {
+    width:min(420px,calc(100vw - 32px)); margin:auto; padding:24px; border:1px solid var(--admin-border); border-radius:16px;
+    background:var(--admin-surface); color:var(--admin-text);
+}
+.admin-store-dialog::backdrop { background:#0009; }
+.admin-store-dialog header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.admin-store-dialog h2 { margin:0; font-size:22px; font-weight:700; }
+.admin-store-dialog p { margin:0 0 16px; font-size:16px; line-height:1.5; }
+.admin-store-dialog .admin-button { width:100%; min-height:52px; font-size:16px; }
+.admin-store-dialog .admin-button[hidden] { display:none; }
+.admin-store-dialog .admin-store-note { margin:16px 0 8px; color:var(--admin-muted); font-size:14px; }
+.admin-store-dialog .admin-store-link { display:inline-flex; align-items:center; min-height:44px; color:var(--admin-text); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+
+/* ---------- Settings: one width, one left edge, real switches ---------- */
+#view-settings > :is(.admin-page-heading,.admin-panel,form,section,.admin-settings-panel), #restaurant-profile-form > * { width:100%; max-width:920px!important; }
+#view-settings .admin-settings-panel { background:var(--admin-surface); }
+#view-settings .admin-panel, #view-settings .settings-section, #restaurant-profile-form .settings-save { border-radius:16px; }
+.admin-body #view-settings .admin-settings-panel .admin-setting-row { max-width:none; align-items:center; gap:20px; padding-block:16px; }
+#view-settings .admin-setting-row :is(label,strong) { font-size:16px!important; font-weight:700; }
+#view-settings .admin-setting-row p { margin-top:2px; font-size:14px!important; line-height:1.5; }
+#view-settings .admin-setting-row > .admin-button { flex:none; }
+#view-settings h3 { color:var(--admin-text); }
+#view-settings :is(.settings-field > span,.settings-section-help,.settings-modes label,.settings-modes legend,.settings-hours-help,.settings-hours-enable small,.settings-day,.admin-button,#admin-settings-feedback) { font-size:14px; }
+#view-settings :is(.admin-setting-row,.settings-modes,.settings-hours-enable) input[type=checkbox] {
+    -webkit-appearance:none; appearance:none; position:relative; flex:none; width:52px; height:30px; margin:0; border:0; border-radius:999px;
+    background:color-mix(in srgb,var(--admin-text) 45%,var(--admin-surface)); cursor:pointer; transition:background-color .15s ease;
+}
+#view-settings :is(.admin-setting-row,.settings-modes,.settings-hours-enable) input[type=checkbox]::before {
+    content:""; position:absolute; top:3px; inset-inline-start:3px; width:24px; height:24px; margin:0; border-radius:50%; background:#fff; transition:inset-inline-start .15s ease;
+}
+#view-settings :is(.admin-setting-row,.settings-modes,.settings-hours-enable) input[type=checkbox]:checked { background:#1f7a53; }
+#view-settings :is(.admin-setting-row,.settings-modes,.settings-hours-enable) input[type=checkbox]:checked::before { inset-inline-start:25px; }
+#view-settings :is(.admin-setting-row,.settings-modes,.settings-hours-enable) input[type=checkbox]:disabled { opacity:.5; cursor:default; }
+#view-settings .settings-modes label { display:flex; align-items:center; gap:12px; min-height:44px; }
+
+/* ---------- Menu cards: edit is a quiet tool, and the tick box stands on its own plate ---------- */
+:root:root #view-menu #items-grid .menu-row-actions > .admin-button:not(:disabled) { background:var(--admin-raised)!important; color:var(--admin-text)!important; border-color:transparent!important; box-shadow:none!important; }
+
+/* On the photo cards the tick box sits on a solid plate, so it reads on any picture. */
+:root[data-site-theme=charbon]:root #view-menu #items-grid .menu-select { top:12px; inset-inline-start:12px; display:grid; place-items:center; width:36px; min-width:0; height:36px; min-height:0; margin:0; padding:0; border-radius:10px; background:var(--admin-surface); }
+:root[data-site-theme=charbon]:root #view-menu #items-grid .menu-select input { width:20px; height:20px; margin:0; }
+
+:root[data-site-theme=charbon]:root #view-menu #items-grid .menu-product .menu-product-info > p:not(.menu-product-description) { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+:root[data-site-theme=charbon]:root #view-menu #items-grid .menu-product .menu-stock { font-size:12px; }
+@media (max-width:767px) { :root[data-site-theme=charbon]:root #view-menu #items-grid .menu-product .menu-stock { margin:0 2px 0 0; padding-inline:7px; } }
+
+/* ---------- Sign-in ---------- */
+.login-show-password { min-height:44px; margin-top:2px; border:0; background:none; color:var(--admin-text); font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+
+/* ---------- Driver: delivered is green everywhere ---------- */
+#view-driver [data-driver-action=complete] { background:var(--step-ready)!important; border-color:var(--step-ready)!important; color:#fff!important; }
+
+/* ---------- Phones: a flat bar with a word under each icon ---------- */
+@media (max-width:999px) {
+    :root body #admin-bottom-nav#admin-bottom-nav { min-height:calc(64px + env(safe-area-inset-bottom)); border-radius:0; border-top:1px solid var(--admin-border); background:var(--admin-surface); box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding-inline:4px; }
+    :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link {
+        display:grid; flex:1 1 0; place-content:center; justify-items:center; gap:3px; width:auto; min-width:0; height:56px; margin:0; padding:0; border-radius:8px;
+        background:none!important; color:var(--admin-muted)!important; box-shadow:none!important; font-size:12px; font-weight:500; line-height:1.2;
+    }
+    :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link span { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:nowrap; }
+    :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link svg { width:22px; height:22px; stroke-width:1.8; }
+    :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link[aria-current] { color:var(--admin-text)!important; font-weight:700; }
+    :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link[aria-current]::after { inset:0 auto auto 50%; width:28px; height:3px; margin-left:-14px; border-radius:0 0 3px 3px; background:var(--admin-primary); }
+}
+@media (max-width:480px) {
+    .admin-body #view-settings .admin-setting-row:has(#settings-pause) { flex-wrap:wrap; }
+    .admin-body #view-settings .admin-setting-row:has(#settings-pause) > .admin-button { width:100%; }
+}
+@media (max-width:359px) {
+    :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link { letter-spacing:-.04em; }
+    :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link[aria-current] { font-weight:500; }
+}
+@media (max-width:767px) {
+    :root:root #view-orders[data-kitchen=true] .orders-metadata { display:none; }
+}
+@media (prefers-reduced-motion:reduce) { #view-settings input[type=checkbox], #view-settings input[type=checkbox]::before { transition:none!important; } }
+
+/* Arabic: the coloured dot stays beside the word, not on it. */
+[dir=rtl]:root:root #view-orders .orders-tabs button { padding:0 16px 0 0; }

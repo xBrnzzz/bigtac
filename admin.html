@@ -150,6 +150,7 @@
     <link rel="stylesheet" href="assets/admin-theme.css">
     <link rel="stylesheet" href="assets/admin-theme-charbon.css">
     <link rel="stylesheet" href="assets/admin-frame.css">
+    <link rel="stylesheet" href="assets/admin-comfort.css">
     <script type="module" src="assets/i18n.js"></script>
 </head>
 
@@ -199,6 +200,7 @@
                 <div>
                     <label for="password" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5" data-i18n="admin.password">Mot de passe</label>
                     <input type="password" id="password" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none font-semibold text-sm transition" placeholder="••••••••" required autocomplete="current-password">
+                    <button type="button" id="btn-show-password" class="login-show-password" aria-pressed="false" aria-controls="password" data-ui-copy="Afficher le mot de passe">Afficher le mot de passe</button>
                 </div>
                 <button type="submit" id="btn-login-submit" class="w-full py-4 bg-brand-500 hover:bg-brand-600 text-white rounded-xl font-black text-sm shadow-lg shadow-brand-500/25 transition transform active:scale-95 flex items-center justify-center gap-2">
                     <span data-i18n="admin.login_btn">Se Connecter</span>
@@ -271,7 +273,7 @@
 
                 <!-- Unavailable account controls remain disabled and inspectable. -->
                 <details class="admin-team-unavailable">
-                    <summary data-ui-copy="Gestion des comptes indisponible">Gestion des comptes indisponible</summary>
+                    <summary data-ui-copy="Ajouter une personne : pas encore possible ici">Ajouter une personne : pas encore possible ici</summary>
                     <form id="user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
                         <div>
                             <label for="user-name" class="text-[10px] font-black text-slate-400 uppercase mb-1 block" data-ui-copy="Nom Complet">Nom Complet</label>
@@ -470,7 +472,13 @@
         let settingsData = { _unavailable: true };
         let overviewStarted = false;
         let currentView = null;
-        const shell = mountAdminShell();
+        document.getElementById('btn-show-password').onclick = event => {
+            const field = document.getElementById('password'), show = field.type === 'password';
+            field.type = show ? 'text' : 'password';
+            event.currentTarget.setAttribute('aria-pressed', String(show));
+            setUiText(event.currentTarget, show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+        };
+        const shell = mountAdminShell({ pause: minutes => operationsService(orderActor).pause(minutes) });
         const overview = createOverview(document.getElementById('views-container'), view => window.switchView(view), id => orderWorkspace.focusOrder(id));
         const orderWorkspace = createOrderWorkspace(document.getElementById('view-orders'), {
             session:orderActor,
@@ -566,7 +574,7 @@
                 const role = profileRole(profile);
                 if (!role) {
                     cleanSession();
-                    shell.deny(`Aucun profil équipe actif et reconnu pour ce compte (${user.email || user.uid}). Un document dans la collection 'users' avec un rôle valide (admin, manager, caissier, livreur) est requis.`);
+                    shell.deny('Ce compte n’a pas accès au restaurant. Demandez à la personne qui gère votre site de l’activer.');
                     return;
                 }
                 if (currentUser?.role === role) return;

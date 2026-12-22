@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cents,offerIssues,promotionState,localInstant,localInput,previewDiscount,discountIssues,assignmentIssue,settingsIssues,orderingAvailable,DISCOUNT_RULES_ENABLED} from '../assets/operations-model.js';
+import {cents,offerIssues,promotionState,localInstant,localInput,previewDiscount,discountIssues,assignmentIssue,settingsIssues,orderingAvailable,pausedUntil,DISCOUNT_RULES_ENABLED} from '../assets/operations-model.js';
 let checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++;},throws=fn=>{assert.throws(fn);checks++;};
 eq(cents('19.99'),1999);for(const value of [-1,'',true,1.001,'NaN',Infinity])throws(()=>cents(value));
 eq(DISCOUNT_RULES_ENABLED,false);const now=Date.parse('2026-10-27T12:00Z');
@@ -13,4 +13,6 @@ const config={restaurantName:'BIGTAC',reportingTimezone:'Africa/Casablanca',orde
 const hours=Array.from({length:7},()=>({closed:true,start:'10:00',end:'20:00'}));hours[0]={closed:false,start:'22:00',end:'02:00'};
 eq(orderingAvailable({...config,openingHours:hours},'emporter',Date.parse('2026-10-27T00:30Z')),true);eq(orderingAvailable({...config,openingHours:hours},'emporter',Date.parse('2026-10-27T03:00Z')),false);
 eq(settingsIssues({...config,orderingModes:{...config.orderingModes,futureMode:'retain'}}),[]);
+eq(orderingAvailable({...config,pausedUntil:now+20*60000},'emporter',now),false);eq(orderingAvailable({...config,pausedUntil:now+20*60000},'emporter',now+20*60000),true);
+eq(pausedUntil({...config,pausedUntil:now+3*3600000},now),null);eq(pausedUntil({...config,pausedUntil:'soon'},now),null);eq(pausedUntil({...config,isOpen:false,pausedUntil:now+60000},now),null);
 console.log(`${checks} Phase 4 model checks passed`);

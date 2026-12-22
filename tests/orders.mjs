@@ -141,7 +141,7 @@ try {
         await page.emulateMedia({media:'print'});
         check(await page.locator('#order-print-receipt').isVisible(),'Print styles expose receipt');
         check(await page.locator('#order-print-receipt').innerText().then(text=>text.includes('Paiement non vérifié')),'Receipt never claims payment');
-        check(await page.locator('#order-print-receipt').innerText().then(text=>text.includes('90,00 MAD')&&!text.includes('180,00 MAD')),'Recorded line amount is not multiplied by quantity twice');
+        check(await page.locator('#order-print-receipt').innerText().then(text=>text.includes('90,00 DH')&&!text.includes('180,00 DH')),'Recorded line amount is not multiplied by quantity twice');
         if(output)await screenshot(page,'receipt-print-1440');
         await page.emulateMedia({media:'screen'});
         await page.keyboard.press('Escape');
