@@ -70,8 +70,9 @@
 .order-open strong { font-size:20px; font-weight:800; }
 .order-open small { font-size:12px; color:var(--admin-muted); }
 .order-age { font-size:12px; font-weight:500; color:var(--admin-muted); line-height:1.6; border-radius:12px; font-variant-numeric:tabular-nums; }
-.order-age[data-age-tone=soon],.order-age[data-age-tone=late] { color:white; background:var(--admin-solid-orange); padding:2px 6px; border-radius:12px; }
-.order-age[data-age-tone=late] { font-weight:700; }
+:root { --order-soon:#ffb454; --order-soon-ink:#3a1f00; --order-late:#b3261e; --order-late-ink:#fff; }
+.order-age[data-age-tone=soon] { color:var(--order-soon-ink); background:var(--order-soon); padding:2px 6px; border-radius:12px; }
+.order-age[data-age-tone=late] { color:var(--order-late-ink); background:var(--order-late); padding:2px 6px; border-radius:12px; font-weight:700; }
 .order-meta { display:flex; flex-wrap:wrap; gap:5px 7px; color:var(--admin-muted); font-size:12px; margin:6px 0 10px; }
 .order-meta>span { display:inline-flex; gap:5px; align-items:center; }
 .order-meta svg { width:14px; height:14px; }

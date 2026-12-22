@@ -15,6 +15,7 @@ eq(nextOrderAction({...order,status:'en_livraison'}).label,'Confirmer la remise'
 eq(statusName({...order,status:'en_livraison'}),'Prêt à remettre','Pickup readiness label');
 eq(orderAge(order,now).label,'2 min','Reception age calculated');
 eq(orderAge({...order,createdAt:new Date(now-16*60000)},now,20).tone,'soon','Approaching local reference');
+eq(orderAge({...order,createdAt:new Date(now-10*60000)},now,20).tone,'soon','Orange starts at half the threshold');
 eq(orderAge({...order,createdAt:new Date(now-21*60000)},now,20).tone,'late','Reference exceeded');
 eq(orderAge({...order,createdAt:null},now).minutes,null,'No invented reception time');
 eq(orderAge({...order,createdAt:new Date(now+120000)},now).minutes,null,'Future clock anomaly is unknown');

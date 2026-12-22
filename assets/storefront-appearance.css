@@ -31,7 +31,7 @@
 /* The menu search has its own clear button; hide the browser's built-in one so there is only one. */
 #menuSearch::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; display:none; }
 /* Elements that exist only for a theme's own layout (assets/theme-*.css). */
-:root:not([data-site-theme="charbon"]) .theme-only { display:none!important; }
+:root:not([data-site-theme="charbon"]) :is(.theme-only,.product-card__soldout) { display:none!important; }
 :root {
     --app-tint-ink:var(--site-tint-ink,#98380f);
     --site-tint-ink:color-mix(in srgb,var(--site-accent) 35%,#000);

@@ -99,14 +99,15 @@
                 </div>
             </header>
             <main class="app-wrap store-main">
+                <div id="tableNotice" class="table-bar hidden" role="status">
+                    <strong><span data-ui-copy="Table">Table</span> <bdi id="tableNoticeNumber"></bdi></strong>
+                    <span data-ui-copy="Choisissez vos plats, puis envoyez.">Choisissez vos plats, puis envoyez.</span>
+                </div>
                 <section id="hero" class="restaurant-intro" aria-labelledby="store-title">
                     <div class="restaurant-intro__copy">
                         <div class="hero-message">
                             <h1 id="store-title"><span class="hero-lead" data-i18n="hero.title_lead">Grosse faim ?</span> <span class="hero-name" id="hero-brand" translate="no">BIGTAC</span></h1>
                             <p id="hero-description" data-i18n="hero.subtitle">Votre tacos, à votre façon.</p>
-                        </div>
-                        <div id="tableNotice" class="restaurant-services hidden" style="margin-top: 10px;">
-                            <span style="background: var(--app-accent); color: var(--app-on-accent); font-weight: 700; border: none;"><span data-i18n="hero.table_order">🪑 Commande à la Table</span> <b id="tableNoticeNumber"></b></span>
                         </div>
                         <div class="hero-links">
                             <a class="primary-button intro-cta" href="#menu-unified">
@@ -357,7 +358,7 @@
                         <span data-i18n="cart.subtotal">Sous-total</span>
                         <strong id="cartFinalTotal" data-ui-copy="0 Dh">0 Dh</strong>
                     </div>
-                    <p class="help-text" data-i18n="cart.fee_notice">Les frais de livraison s’ajoutent selon votre quartier.</p>
+                    <p class="help-text" id="cartFeeNotice" data-i18n="cart.fee_notice">Les frais de livraison s’ajoutent au total.</p>
                     <button type="button" class="primary-button full-width" id="btnGoToCheckout" onclick="openCheckoutModal()">
                         <span data-i18n="cart.checkout">Passer commande</span>
                         <i data-feather="arrow-right" aria-hidden="true">
@@ -373,7 +374,7 @@
             <section class="modal-panel checkout-sheet" tabindex="-1">
                 <header class="sheet-heading">
                     <div>
-                        <p class="step-label" data-i18n="checkout.step">1 / 3 · Coordonnées</p>
+                        <p class="step-label" data-hide-at-table data-i18n="checkout.step">1 / 3 · Coordonnées</p>
                         <h2 id="nameModalTitle" data-i18n="checkout.title">On prépare pour qui ?</h2>
                     </div>
                     <button class="icon-button" type="button" onclick="closeModalAnimation('nameModal')" aria-label="Fermer les coordonnées" data-ui-aria-label="Fermer les coordonnées">
@@ -383,11 +384,11 @@
                 </header>
                 <form class="checkout-form" onsubmit="event.preventDefault();nextCheckoutStep()" novalidate>
                     <div class="sheet-scroll form-fields">
-                        <p class="help-text" data-i18n="checkout.sub">Un nom et un numéro pour vous joindre au sujet de la commande.</p>
+                        <p class="help-text" id="checkoutHelp" data-i18n="checkout.sub">Un nom et un numéro pour vous joindre au sujet de la commande.</p>
                         <div class="field">
                             <label for="customerName">
                                 <span data-i18n="checkout.name_label">Votre nom</span>
-                                <span data-i18n="modal.required">obligatoire</span>
+                                <span data-contact-required data-i18n="modal.required">obligatoire</span>
                             </label>
                             <input id="customerName" name="name" type="text" autocomplete="name" placeholder="Ex. Amine Bennani" required minlength="2" aria-describedby="nameError" data-i18n-placeholder="checkout.name_placeholder">
                             <p id="nameError" class="field-error hidden" role="alert" data-i18n="checkout.name_error">Indiquez un nom d’au moins 2 caractères.</p>
@@ -395,9 +396,9 @@
                         <div class="field">
                             <label for="customerPhone">
                                 <span data-i18n="checkout.phone_label">Téléphone</span>
-                                <span data-i18n="modal.required">obligatoire</span>
+                                <span data-contact-required data-i18n="modal.required">obligatoire</span>
                             </label>
-                            <input id="customerPhone" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ex. 0612345678" required aria-describedby="phoneError" data-i18n-placeholder="checkout.phone_placeholder">
+                            <input id="customerPhone" name="tel" dir="ltr" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ex. 0612345678" required aria-describedby="phoneError" data-i18n-placeholder="checkout.phone_placeholder">
                             <p id="phoneError" class="field-error hidden" role="alert" data-i18n="checkout.phone_error">Indiquez un numéro marocain valide, par exemple 0612345678 ou +212612345678.</p>
                         </div>
                         <div class="field">
@@ -411,7 +412,7 @@
                     </div>
                     <footer class="sheet-footer">
                         <button class="primary-button full-width" type="submit">
-                            <span data-i18n="checkout.btn_next">Choisir la réception</span>
+                            <span id="checkoutNextLabel" data-i18n="checkout.btn_next">Choisir la réception</span>
                             <i data-feather="arrow-right" aria-hidden="true">
                             </i>
                         </button>
@@ -440,7 +441,7 @@
                         </i>
                         <span>
                             <strong data-i18n="service.delivery">Livraison</strong>
-                            <small data-i18n="service.delivery_sub">À Fès, dès 4 Dh selon votre quartier</small>
+                            <small id="serviceDeliverySubtitle" data-ui-copy="Livraison à Fès">Livraison à Fès</small>
                         </span>
                         <i data-feather="chevron-right" aria-hidden="true">
                         </i>
@@ -513,7 +514,7 @@
             <section class="modal-panel checkout-sheet" tabindex="-1">
                 <header class="sheet-heading">
                     <div>
-                        <p class="step-label" data-i18n="summary.step">3 / 3 · Confirmation</p>
+                        <p class="step-label" data-hide-at-table data-i18n="summary.step">3 / 3 · Confirmation</p>
                         <h2 id="summaryModalTitle" data-i18n="summary.title">Tout est bon ?</h2>
                     </div>
                     <button class="icon-button" type="button" onclick="closeModalAnimation('summaryModal')" aria-label="Fermer le récapitulatif" data-ui-aria-label="Fermer le récapitulatif">
@@ -527,10 +528,9 @@
                             <h3 data-i18n="summary.for_you">Pour vous</h3>
                             <strong id="summaryName">
                             </strong>
-                            <p id="summaryPhone">
-                            </p>
+                            <p><bdi id="summaryPhone" dir="ltr"></bdi></p>
                         </div>
-                        <button class="text-button" type="button" onclick="switchModal('summaryModal','nameModal')" data-i18n="summary.edit">Modifier</button>
+                        <button class="text-button" id="summaryContactEdit" type="button" onclick="switchModal('summaryModal','nameModal')" data-i18n="summary.edit">Modifier</button>
                     </div>
                     <div class="summary-detail">
                         <div>
@@ -573,6 +573,69 @@
                         </i>
                     </button>
                     <button class="text-button full-width" type="button" onclick="switchModal('summaryModal','cartModal')" data-i18n="summary.edit_cart">Modifier mon panier</button>
+                </footer>
+            </section>
+        </div>
+        <div id="confirmationModal" class="app-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="confirmationTitle">
+            <div class="modal-backdrop" onclick="closeModalAnimation('confirmationModal')" aria-hidden="true">
+            </div>
+            <section class="modal-panel checkout-sheet" tabindex="-1">
+                <header class="sheet-heading">
+                    <h2 id="confirmationTitle" data-ui-copy="Commande envoyée">Commande envoyée</h2>
+                    <button class="icon-button" type="button" onclick="closeModalAnimation('confirmationModal')" aria-label="Fermer la confirmation" data-ui-aria-label="Fermer la confirmation">
+                        <i data-feather="x" aria-hidden="true">
+                        </i>
+                    </button>
+                </header>
+                <div class="sheet-scroll confirmation-content">
+                    <div class="confirmation-number">
+                        <i data-feather="check-circle" aria-hidden="true">
+                        </i>
+                        <div>
+                            <p data-ui-copy="Numéro de commande">Numéro de commande</p>
+                            <strong><bdi id="confirmationNumber" dir="ltr"></bdi></strong>
+                        </div>
+                    </div>
+                    <p id="confirmationRecovered" class="help-text" data-ui-copy="Cette commande était déjà enregistrée. Elle n’a pas été envoyée deux fois." hidden>Cette commande était déjà enregistrée. Elle n’a pas été envoyée deux fois.</p>
+                    <dl class="confirmation-facts">
+                        <div>
+                            <dt data-ui-copy="État">État</dt>
+                            <dd id="confirmationStatus" role="status" data-i18n="tracker.pending">Le restaurant va confirmer votre commande.</dd>
+                        </div>
+                        <div>
+                            <dt data-i18n="summary.reception">Réception</dt>
+                            <dd id="confirmationReception"></dd>
+                        </div>
+                        <div id="confirmationTime" hidden>
+                            <dt data-ui-copy="Temps de préparation">Temps de préparation</dt>
+                            <dd></dd>
+                        </div>
+                        <div>
+                            <dt data-ui-copy="Paiement">Paiement</dt>
+                            <dd data-ui-copy="Rien n’est payé en ligne. Vous réglez directement auprès du restaurant.">Rien n’est payé en ligne. Vous réglez directement auprès du restaurant.</dd>
+                        </div>
+                    </dl>
+                    <section class="summary-order" aria-labelledby="confirmation-order-title">
+                        <h3 id="confirmation-order-title" data-i18n="summary.your_meal">Votre repas</h3>
+                        <div id="confirmationItems">
+                        </div>
+                    </section>
+                    <div id="confirmationFee" class="total-row hidden">
+                        <span data-i18n="summary.delivery">Livraison</span>
+                        <strong></strong>
+                    </div>
+                </div>
+                <footer class="sheet-footer">
+                    <div class="total-row grand-total">
+                        <span data-i18n="cart.total">Total</span>
+                        <strong id="confirmationTotal"></strong>
+                    </div>
+                    <button class="primary-button full-width" type="button" onclick="closeModalAnimation('confirmationModal')" data-ui-copy="Retour à la carte">Retour à la carte</button>
+                    <button class="secondary-button full-width" type="button" onclick="contactCall()">
+                        <i data-feather="phone" aria-hidden="true">
+                        </i>
+                        <span data-ui-copy="Appeler le restaurant">Appeler le restaurant</span>
+                    </button>
                 </footer>
             </section>
         </div>
@@ -689,6 +752,7 @@
             if (notice && noticeNum) {
                 noticeNum.textContent = cleanTable;
                 notice.classList.remove('hidden');
+                document.body.classList.add('is-table');
             }
             const surPlaceTitle = document.getElementById('serviceSurPlaceTitle');
             const surPlaceSub = document.getElementById('serviceSurPlaceSubtitle');
@@ -732,6 +796,7 @@
             toggle.setAttribute('aria-pressed', String(dark));
         }
         applyTheme();
+        window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyRestaurantConfig());
 
         const money = value => `${new Intl.NumberFormat({fr:'fr-MA',en:'en-GB',ar:'ar-MA'}[i18n.getLang()], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0)} Dh`;
         const optionPrice = value => Number(value) === 0 ? t('modal.included') : `${Number(value) > 0 ? '+' : '−'}${money(Math.abs(Number(value)))}`;
@@ -836,6 +901,7 @@
                 applyRestaurantConfig();
                 if(currentItem&&!document.getElementById('addItemModal').classList.contains('hidden')){renderSimpleView();recalcModalDisplayTotal();}
                 if(!document.getElementById('summaryModal').classList.contains('hidden'))populateSummary(checkoutData.type,false);
+                renderConfirmation();
                 initOrderTracker();
             });
             updateCartUI();
@@ -892,6 +958,7 @@
             const open=storeAvailable(),status=document.getElementById('storeStatus');status.textContent=open?t('hero.status_open'):t('hero.unavailable');status.classList.toggle('is-open',open);status.classList.toggle('is-closed',!open);document.getElementById('closedBanner').classList.toggle('hidden',open);
             renderStorefrontAppearance(document, appConfig, {language:i18n.getLang(),translate:t,open,table:!!urlTable,preferredMode:localStorage.getItem('bigtacStoreMode:' + appConfig.storefront?.theme)});
             applyTheme();
+            renderDeliveryFee();
             syncDiscoveryVisibility();
             document.querySelectorAll('.hero-service-line [data-mode]').forEach(label => {
                 label.hidden = appConfig.orderingModes?.[label.dataset.mode] === false;
@@ -1098,6 +1165,7 @@
             return `
                 <article class="menu-card product-card${featured ? ` product-card--${variant}` : ''}" data-item-id="${escapeCardText(item.id)}" data-variant="${variant}">
                     <div class="product-card__media">
+                        ${menuAvailable(item) ? '' : `<span class="product-card__soldout" aria-hidden="true">${t('badge.soldout')}</span>`}
                         <img src="${escapeCardText(item.imageUrl || fallbackImg)}" alt="${name}" width="640" height="480" loading="lazy" onerror="this.onerror=null; this.src=decodeURIComponent('${encodeURIComponent(fallbackImg).replace(/'/g, '%27')}')">
                     </div>
                     <div class="product-card__body">
@@ -1470,15 +1538,37 @@
         window.openCheckoutModal = () => {
             if(!verifyCartMenu())return;
             if (!cart.length) return showToast(t('cart.empty_checkout'), 'error');
+            // Guests who scanned a table code are already where they will eat: dishes, then send.
+            if (urlTable && (!checkoutData.type || checkoutData.type === 'sur_place') && orderingAvailable(appConfig, 'sur_place')) {
+                return selectService('sur_place', 'cartModal');
+            }
             switchModal('cartModal', 'nameModal');
         };
+        const tableOrder = () => Boolean(urlTable) && checkoutData.type === 'sur_place';
+        // At a table the name and phone are optional; the table number identifies the order.
+        function syncTableCheckout() {
+            const atTable = tableOrder();
+            document.querySelectorAll('[data-hide-at-table]').forEach(node => { node.hidden = atTable; });
+            const label = (node, key) => { node.dataset.i18n = key; node.textContent = t(key); };
+            document.querySelectorAll('[data-contact-required]').forEach(node => label(node, atTable ? 'modal.optional' : 'modal.required'));
+            const relabel = (id, copy, key) => {
+                const node = document.getElementById(id);
+                if (atTable) { delete node.dataset.i18n; setUiText(node, copy); }
+                else { delete node.dataset.uiCopy; label(node, key); }
+            };
+            relabel('checkoutHelp', 'Nom et téléphone sont facultatifs à table. Ajoutez une précision pour la cuisine si besoin.', 'checkout.sub');
+            relabel('checkoutNextLabel', 'Continuer', 'checkout.btn_next');
+            relabel('summaryContactEdit', 'Ajouter une précision', 'summary.edit');
+            for (const id of ['customerName', 'customerPhone']) document.getElementById(id).required = !atTable;
+        }
         window.nextCheckoutStep = () => {
             const nameInput = document.getElementById('customerName');
             const phoneInput = document.getElementById('customerPhone');
             const name = nameInput.value.trim();
             const phone = phoneInput.value.replace(/[\s\-\.\(\)]/g, '');
-            const nameValid = name.length >= 2;
-            const phoneValid = /^(\+212|0)(5|6|7)\d{8}$/.test(phone);
+            const atTable = tableOrder();
+            const nameValid = name.length >= 2 || atTable && !name;
+            const phoneValid = atTable && !phone || /^(\+212|0)(5|6|7)\d{8}$/.test(phone);
             document.getElementById('nameError').classList.toggle('hidden', nameValid);
             document.getElementById('phoneError').classList.toggle('hidden', phoneValid);
             nameInput.setAttribute('aria-invalid', String(!nameValid));
@@ -1487,6 +1577,8 @@
             checkoutData.name = name;
             checkoutData.phone = phone;
             checkoutData.note = document.getElementById('customerNote').value.trim();
+            // A guest who changed service before giving contact details goes straight on with that choice.
+            if (atTable || contactFor) return selectService(contactFor || 'sur_place', 'nameModal');
             switchModal('nameModal', 'serviceModal');
         };
         for (const [id, errorId] of [['customerName', 'nameError'], ['customerPhone', 'phoneError']]) {
@@ -1495,16 +1587,26 @@
                 document.getElementById(errorId).classList.add('hidden');
             });
         }
-        window.selectService = type => {
+        let contactFor = '';
+        window.selectService = (type, from = 'serviceModal') => {
             if(!modes.includes(type)||!storeAvailable()||!orderingAvailable(appConfig,type)){showToast(t('service.unavailable'),'error');return;}
             checkoutData.type = type;
+            syncTableCheckout();
+            contactFor = '';
+            if (tableOrder()) {
+                checkoutData.name ||= `Table ${checkoutData.tableNumber}`;
+                checkoutData.phone ||= '';
+            } else if (!checkoutData.phone) {
+                contactFor = type;
+                return switchModal(from, 'nameModal');
+            }
             if (type === 'livraison') {
                 selectedZoneId = null;
                 const addressInput = document.getElementById('customerAddress');
                 document.getElementById('btnConfirmZone').disabled = !addressInput?.value.trim();
                 document.getElementById('zoneHint').textContent = t('delivery.zone_hint');
                 renderDeliveryZones();
-                switchModal('serviceModal', 'deliveryZoneModal');
+                switchModal(from, 'deliveryZoneModal');
             } else {
                 checkoutData.deliveryPrice = 0;
                 checkoutData.address = '';
@@ -1514,7 +1616,7 @@
                     checkoutData.location = `À Emporter (Comptoir ${appConfig.restaurantName || 'BIGTAC'})`;
                 }
                 populateSummary(type);
-                switchModal('serviceModal', 'summaryModal');
+                switchModal(from, 'summaryModal');
             }
         };
         window.detectGpsLocation = () => {
@@ -1572,6 +1674,18 @@
                 });
             }
         }
+        // One flat fee everywhere: the wording and the charge both read it from here.
+        function deliveryFee() {
+            return typeof appConfig.deliveryPrice === 'number' ? appConfig.deliveryPrice : 4;
+        }
+        function renderDeliveryFee() {
+            const fee = money(deliveryFee()), free = deliveryFee() === 0;
+            const notice = document.getElementById('cartFeeNotice');
+            delete notice.dataset.i18n;
+            setUiText(notice, free ? 'La livraison est gratuite.' : 'En livraison, {fee} s’ajoutent au total.', {fee});
+            notice.hidden = Boolean(urlTable) || !orderingAvailable(appConfig, 'livraison');
+            setUiText(document.getElementById('serviceDeliverySubtitle'), free ? 'À Fès : livraison gratuite' : 'À Fès : {fee}', {fee});
+        }
         window.confirmDeliveryZone = () => {
             const addressInput = document.getElementById('customerAddress');
             const address = addressInput ? addressInput.value.trim() : '';
@@ -1579,8 +1693,7 @@
                 showToast(t('delivery.address_error'), 'error');
                 return;
             }
-            const fee = typeof appConfig.deliveryPrice === 'number' ? appConfig.deliveryPrice : 4;
-            checkoutData.deliveryPrice = fee;
+            checkoutData.deliveryPrice = deliveryFee();
             checkoutData.address = address;
             checkoutData.location = `Livraison: ${address}`;
             populateSummary('livraison');
@@ -1589,36 +1702,62 @@
         function summaryLocationText(){
             if(checkoutData.type==='livraison')return `${t('service.delivery')}: ${checkoutData.address}`;
             if(checkoutData.type==='emporter')return `${t('service.takeaway')} · ${appConfig.restaurantName||'BIGTAC'}`;
-            return `${t('service.dinein')} · ${checkoutData.tableNumber?t('summary.table_number')+' '+checkoutData.tableNumber:appConfig.address||'Rue Abdelkrim Benjelloun'}`;
+            return `${t('service.dinein')} · ${checkoutData.tableNumber?uiText('Table {number}', {number:checkoutData.tableNumber}):appConfig.address||'Rue Abdelkrim Benjelloun'}`;
+        }
+        const summaryItemsHTML = items => items.map(item => `<div class="summary-item"><div><span>${item.qty} × ${escapeCardText(item.name)}</span><strong>${money(item.totalPrice)}</strong></div>${cartOptionsHTML(item)}</div>`).join('');
+        let confirmedOrder = null;
+        // What the restaurant received, kept on screen until the customer closes it.
+        function renderConfirmation() {
+            if (!confirmedOrder) return;
+            const {shortId, items, total, type, fee, reception, recovered} = confirmedOrder;
+            document.getElementById('confirmationNumber').textContent = '#' + shortId;
+            document.getElementById('confirmationRecovered').hidden = !recovered;
+            document.getElementById('confirmationReception').textContent = reception();
+            document.getElementById('confirmationItems').innerHTML = summaryItemsHTML(items);
+            const feeRow = document.getElementById('confirmationFee');
+            feeRow.classList.toggle('hidden', type !== 'livraison');
+            feeRow.querySelector('strong').textContent = money(fee);
+            document.getElementById('confirmationTotal').textContent = money(total);
+            // Only shown when the restaurant has set a time; no invented estimate.
+            const minutes = Number(appConfig.preparationTimeMinutes);
+            const time = document.getElementById('confirmationTime');
+            time.hidden = !(minutes > 0);
+            if (minutes > 0) setUiText(time.querySelector('dd'), 'Environ {count} min', {count:minutes});
         }
         function populateSummary(type, resetError=true) {
             document.getElementById('btnFinalize').disabled=orderSubmitting||!storeAvailable()||!orderingAvailable(appConfig,type);
-            document.getElementById('summaryName').textContent = checkoutData.name;
+            document.getElementById('summaryName').textContent = tableOrder() && checkoutData.name === `Table ${checkoutData.tableNumber}` ? uiText('Table {number}', {number:checkoutData.tableNumber}) : checkoutData.name;
             document.getElementById('summaryPhone').textContent = checkoutData.phone;
             document.getElementById('summaryLocation').textContent = summaryLocationText();
             document.getElementById('summaryType').textContent = type === 'sur_place' ? t('service.dinein', 'Sur place') : type === 'emporter' ? t('service.takeaway', 'À emporter') : t('service.delivery', 'Livraison');
             const tableBox = document.getElementById('tableInputContainer');
             const tableInput = document.getElementById('tableNumberInput');
             if (tableBox) {
-                tableBox.classList.toggle('hidden', type !== 'sur_place');
+                tableBox.classList.toggle('hidden', type !== 'sur_place' || Boolean(urlTable));
                 if (type === 'sur_place' && tableInput) {
                     tableInput.value = checkoutData.tableNumber || '';
                 }
             }
-            document.getElementById('summaryItems').innerHTML = cart.map(item => `<div class="summary-item"><div><span>${item.qty} × ${escapeCardText(item.name)}</span><strong>${money(item.totalPrice)}</strong></div>${cartOptionsHTML(item)}</div>`).join('');
+            document.getElementById('summaryItems').innerHTML = summaryItemsHTML(cart);
             const total = cart.reduce((sum, item) => sum + Number(item.totalPrice), 0) + (type === 'livraison' ? checkoutData.deliveryPrice : 0);
             document.getElementById('summaryDeliveryFee').classList.toggle('hidden', type !== 'livraison');
             document.getElementById('deliveryPriceDisplay').textContent = money(checkoutData.deliveryPrice);
             document.getElementById('summaryTotal').textContent = money(total);
             if(resetError)document.getElementById('orderSubmissionError').classList.add('hidden');
-            document.getElementById('confirmationHint').textContent = appConfig.whatsappMode ? t('summary.whatsapp_hint') : t('summary.hint');
+            const send = document.querySelector('#btnFinalize span');
+            if (send) labelFinalize(send);
+            document.getElementById('confirmationHint').textContent = appConfig.whatsappMode ? t('summary.whatsapp_hint') : tableOrder() ? t('tracker.pending') : t('summary.hint');
         }
         document.getElementById('tableNumberInput')?.addEventListener('input', event => {
             const val = event.target.value.trim().replace(/^table\s*/i, '');
             checkoutData.tableNumber = val;
             checkoutData.location = val ? `Sur Place (Table ${val})` : 'Sur Place (Rue Abdelkrim Benjelloun)';
-            document.getElementById('summaryLocation').textContent = checkoutData.location;
+            document.getElementById('summaryLocation').textContent = summaryLocationText();
         });
+        function labelFinalize(node) {
+            delete node.dataset.i18n;
+            setUiText(node, tableOrder() ? 'Envoyer la commande' : 'Confirmer la commande');
+        }
 
         // --- ORDER SUBMISSION & WHATSAPP ROUTING ---
         window.finalizeOrder = async () => {
@@ -1678,7 +1817,8 @@
                 orderSubmitting=false;
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = `<span data-i18n="summary.finalize">${t('summary.finalize')}</span>`;
+                    btn.innerHTML = '<span></span>';
+                    labelFinalize(btn.firstElementChild);
                 }
                 return;
             }
@@ -1695,7 +1835,8 @@
                 orderSubmitting = false;
                 if (btn) {
                     btn.disabled = !storeAvailable()||!orderingAvailable(appConfig,checkoutData.type);
-                    btn.innerHTML = `<span data-i18n="summary.finalize">${t('summary.finalize')}</span>`;
+                    btn.innerHTML = '<span></span>';
+                    labelFinalize(btn.firstElementChild);
                 }
                 return;
             }
@@ -1794,23 +1935,30 @@
                 orderSubmitting=false;
                 if (btn) {
                     btn.disabled = !storeAvailable()||!orderingAvailable(appConfig,checkoutData.type);
-                    btn.innerHTML = `<span data-i18n="summary.finalize">${t('summary.finalize')}</span>`;
+                    btn.innerHTML = '<span></span>';
+                    labelFinalize(btn.firstElementChild);
                 }
             }
 
             // Post-commit UI cleanup runs outside submission try/catch so storage errors never cause fake failure + duplicate retries.
             if (committedId) {
+                const {type, address, tableNumber} = checkoutData;
+                confirmedOrder = {
+                    shortId: committedShortId, items: cart, total, type, fee: checkoutData.deliveryPrice, recovered: recoveredExisting,
+                    reception: () => type === 'livraison' ? `${t('service.delivery')} · ${address}`
+                        : type === 'emporter' ? t('service.takeaway')
+                        : tableNumber ? uiText('Table {number}', {number: tableNumber}) : t('service.dinein')
+                };
                 storageSet('activeOrderId', committedId);
                 cart = [];
                 storageSet('bigtacCart', '[]');
                 storageRemove(PENDING_ORDER_KEY);
                 pendingOrderMem = null;
                 updateCartUI();
-                closeModalAnimation('summaryModal');
                 initOrderTracker(committedId);
-                showToast(recoveredExisting
-                    ? uiText('Commande #{id} déjà enregistrée !', { id: committedShortId })
-                    : t('order.sent', '', { id: committedShortId }), 'success');
+                renderConfirmation();
+                document.querySelector('#confirmationModal .sheet-scroll').scrollTop = 0;
+                switchModal('summaryModal', 'confirmationModal');
             }
         };
 
@@ -1850,6 +1998,9 @@
                     tracker.dataset.status = data.status;
                     document.getElementById('trackerId').textContent = data.shortId ? `#${data.shortId}` : '';
                     status.textContent = message;
+                    const confirmation = document.getElementById('confirmationStatus');
+                    delete confirmation.dataset.i18n;
+                    confirmation.textContent = message;
                     document.getElementById('trackerRetry').classList.add('hidden');
                     icon.innerHTML = `<i data-feather="${symbol}" aria-hidden="true"></i>`;
                     bar.style.width = `${progress}%`;

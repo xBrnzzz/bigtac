@@ -71,6 +71,9 @@
     box-shadow:var(--ch-glow); font-weight:600;
 }
 @media (hover:hover) { :root[data-site-theme="charbon"] .primary-button:hover { background:color-mix(in srgb,var(--ch-accent) 88%,#fff); } }
+:root[data-site-theme="charbon"] .primary-button:is(:disabled,:disabled:hover) {
+    background:color-mix(in srgb,var(--ch-ink) 12%,transparent); color:var(--ch-muted); box-shadow:none; cursor:not-allowed;
+}
 :root[data-site-theme="charbon"] .secondary-button {
     border:1px solid var(--ch-line); border-radius:16px; background:var(--ch-glass); color:var(--ch-ink);
 }
@@ -226,6 +229,13 @@
     background:#ffffff1a; color:var(--ch-muted); box-shadow:none;
 }
 :root[data-site-theme="charbon"] :is(#promotionsGrid,#popularGrid,#menuContent) .product-card__choose:disabled svg { display:block; opacity:.5; }
+/* The "+" has no words, so a sold-out dish says so on its photo. */
+:root[data-site-theme="charbon"] :is(#promotionsGrid,#popularGrid,#menuContent) .product-card__soldout {
+    position:absolute; z-index:1; inset-inline:8px; bottom:8px; width:fit-content; margin-inline:auto; padding:4px 10px;
+    border-radius:999px; background:#141416; color:#fff; font-size:12px; font-weight:600; line-height:1.3; text-align:center;
+}
+:root[data-site-theme="charbon"] #popularGrid .product-card__soldout { inset-inline:4px; bottom:4px; padding:3px 6px; border-radius:8px; font-size:11px; }
+:root[data-site-theme="charbon"] .product-card__media:has(.product-card__soldout) img { opacity:.55; }
 
 /* ---------- Menu: glass search, text category tabs with an accent dot ---------- */
 :root[data-site-theme="charbon"] #menu-unified { max-width:1280px; margin-inline:auto; }
@@ -320,7 +330,6 @@
     width:auto; height:clamp(120px,27vh,240px); aspect-ratio:1; object-fit:contain; border-radius:0;
     -webkit-mask-image:none; mask-image:none; filter:drop-shadow(0 30px 30px #000c);
 }
-:root[data-site-theme="charbon"] .modal-close { background:var(--ch-faint); border:1px solid var(--ch-line); color:var(--ch-ink); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
 :root[data-site-theme="charbon"] .product-detail-heading h2 { font-size:24px; font-weight:600; line-height:1.25; }
 :root[data-site-theme="charbon"] .product-detail-heading strong { color:var(--ch-ink); font-weight:600; }
 :root[data-site-theme="charbon"] .product-detail-description { color:var(--ch-muted); }
@@ -388,10 +397,12 @@
     :root[data-site-theme="charbon"] #hero :is(.hero-name,.hero-name[data-custom]) { font-size:28px; font-weight:300; line-height:1.25; margin:0; }
     /* The owner writes this line in the editor, so it stays visible: small and quiet under the heading. */
     :root[data-site-theme="charbon"] #hero .hero-message>p { display:block; margin:6px 0 0; color:var(--ch-muted); font-size:14px; line-height:1.5; }
-    :root[data-site-theme="charbon"] #hero .hero-links:not(:has(.glovo-button:not([hidden]))) { display:none; }
-    :root[data-site-theme="charbon"] #hero .hero-links { margin-top:12px; justify-content:flex-start; }
-    :root[data-site-theme="charbon"] #hero .intro-cta { display:none; }
-    :root[data-site-theme="charbon"] #hero .glovo-button { min-height:36px; padding:0 12px; border-radius:999px; font-size:12px; }
+    :root[data-site-theme="charbon"] #hero .hero-links { flex-direction:column; align-items:stretch; gap:2px; margin-top:14px; }
+    :root[data-site-theme="charbon"] #hero .intro-cta { flex:none; width:100%; min-height:50px; justify-content:center; }
+    :root[data-site-theme="charbon"] #hero .glovo-button {
+        flex:none; align-self:center; min-height:44px; padding:0 12px; border:0; background:none; color:var(--ch-muted);
+        font-size:13px; text-decoration:underline; text-underline-offset:3px;
+    }
     :root[data-site-theme="charbon"] #hero .glovo-button svg { width:14px; height:14px; }
     :root[data-site-theme="charbon"] #hero .hero-service-line,
     [dir="rtl"]:root[data-site-theme="charbon"] #hero .hero-service-line {

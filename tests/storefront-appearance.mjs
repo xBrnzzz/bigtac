@@ -57,8 +57,11 @@ try {
         const panel = await page.locator('.restaurant-intro__copy').boundingBox();
         assert(await page.locator('html').evaluate(el => el.scrollWidth <= innerWidth));
         if (width < 700) {
-            assert(cta.x + cta.width < copy.x, 'Hero button sits in the left column');
-            assert(copy.x >= panel.x + panel.width * .38, 'Hero headline uses the right column');
+            assert(cta.y >= copy.y + copy.height, 'Hero button sits under the title');
+            assert(cta.width >= panel.width * .8, 'Hero button uses the full width');
+            for (const label of await page.locator('.hero-links a:not([hidden]) span').all()) {
+                assert((await label.boundingBox()).height < 30, 'Hero button labels stay on one line');
+            }
             assert.equal(await page.locator('.intro-cta').evaluate(el => getComputedStyle(el).textAlign), 'center');
         } else {
             assert(await page.locator('.hero-lead').evaluate(el => parseFloat(getComputedStyle(el).fontSize)) >= 88);
@@ -293,7 +296,8 @@ try {
     assert.equal(await chooser.evaluate(() => __adminFixture.data.settings[0].storefront.theme), 'charbon');
     assert.equal(await chooser.locator('html').getAttribute('data-site-mode'), 'dark');
 
-    await themeDialog.getByText('Charbon clair', {exact:true}).click();
+    assert.equal(await themeDialog.locator('[name=theme]').count(), 2);
+    await themeDialog.locator('[name=startMode]').selectOption('light');
     const previewRoot = themeDialog.frameLocator('iframe').locator('html');
     assert.equal(await previewRoot.getAttribute('data-site-mode'), 'light');
     await themeDialog.locator('#storefront-preview-dark').check();
@@ -306,6 +310,19 @@ try {
     await chooser.locator('#admin-mode-toggle').click();
     assert.equal(await chooser.locator('html').getAttribute('data-site-mode'), 'dark');
     assert.equal(await chooser.evaluate(() => __adminFixture.data.settings[0].storefront.theme), 'charbon-light');
+
+    await chooser.locator('#edit-storefront').click();
+    await themeDialog.locator('[name=startMode]').selectOption('auto');
+    await themeDialog.locator('button[type=submit]').click();
+    await themeDialog.getByText('Vitrine enregistrée.', {exact:true}).waitFor();
+    assert.deepEqual(await chooser.evaluate(() => {
+        const {theme, followDevice} = __adminFixture.data.settings[0].storefront;
+        return [theme, followDevice];
+    }), ['charbon', true]);
+    assert.equal(await chooser.locator('html').getAttribute('data-site-mode'), 'light');
+    await chooser.emulateMedia({colorScheme:'dark'});
+    await chooser.evaluate(() => __adminFixture.emit());
+    await chooser.waitForFunction(() => document.documentElement.dataset.siteMode === 'dark');
 
     for (const width of [320, 390, 768, 1366]) {
         const view = await visit(store.url + '/index.html?theme=charbon-light', width);

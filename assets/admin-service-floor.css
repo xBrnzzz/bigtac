@@ -34,7 +34,8 @@
 #view-orders .order-open { min-height:44px; justify-content:center; color:var(--admin-text); }
 #view-orders .order-open strong { font-size:23px; font-variant-numeric:tabular-nums; letter-spacing:-.045em; }
 #view-orders .order-age { margin:0; font-size:12px; color:var(--admin-muted); }
-#view-orders .order-age[data-age-tone=late], #view-orders .order-age[data-age-tone=soon] { color:var(--th-ink-orange,#754408); background:var(--th-tint-amber,#faedcf); padding:2px 6px; }
+#view-orders .order-age[data-age-tone=soon] { color:var(--order-soon-ink); background:var(--order-soon); padding:2px 6px; }
+#view-orders .order-age[data-age-tone=late] { color:var(--order-late-ink); background:var(--order-late); padding:2px 6px; }
 #view-orders .order-ticket-time { padding:0 0 8px; margin:0 12px; border-bottom:1px solid var(--admin-border)!important; }
 #view-orders .order-status { border-radius:4px; white-space:normal; padding:2px 6px; font-size:11px; color:var(--th-ink-amber,#76500d); background:var(--th-tint-amber,#faf0d9); }
 #view-orders .order-status[data-state=confirmed] { color:var(--th-ink-blue,#315463); background:var(--th-tint-blue,#e6eff2); }

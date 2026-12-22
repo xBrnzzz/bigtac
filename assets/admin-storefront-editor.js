@@ -5,7 +5,7 @@ import { orderingAvailable } from './operations-model.js';
 import { translations, uiMarkup, uiText, setUiText, translateDOM } from './i18n.js';
 import {
     appearanceText, copyFields, languages, paletteFields, renderStorefrontAppearance, renderStorefrontHours,
-    storefrontAppearance, storefrontAppearanceIssue, themeIds, themePresets
+    storefrontAppearance, storefrontAppearanceIssue, themePresets
 } from './storefront-appearance.js';
 
 const field = (label, input) => `<label class="settings-field">${uiMarkup(label)}${input}</label>`;
@@ -56,8 +56,11 @@ export function createStorefrontEditor({session, upload, toast}) {
                     <p data-ui-copy="Un champ de texte vide utilise le texte par défaut de la langue.">Un champ de texte vide utilise le texte par défaut de la langue.</p>
                 </div>
                 <fieldset class="storefront-editor-group storefront-theme-group"><legend data-ui-copy="Thème">Thème</legend>
-                    <p class="storefront-palette-help" data-ui-copy="Choisissez le thème par défaut de la vitrine et de l’Admin. Avec Charbon, chacun peut alterner entre clair et sombre.">Choisissez le thème par défaut de la vitrine et de l’Admin. Avec Charbon, chacun peut alterner entre clair et sombre.</p>
-                    <div class="storefront-theme-list">${themeIds.map(themeOption).join('')}</div>
+                    <p class="storefront-palette-help" data-ui-copy="Choisissez le thème de la vitrine et de l’Admin. Avec Charbon, chacun peut ensuite alterner entre clair et sombre.">Choisissez le thème de la vitrine et de l’Admin. Avec Charbon, chacun peut ensuite alterner entre clair et sombre.</p>
+                    <div class="storefront-theme-list">${['bigtac', 'charbon'].map(themeOption).join('')}</div>
+                    <div class="storefront-start-mode">${field('Démarrage de Charbon', `<select name="startMode">
+                        <option value="light" data-ui-copy="Clair">Clair</option><option value="dark" data-ui-copy="Sombre">Sombre</option>
+                        <option value="auto" data-ui-copy="Comme le téléphone">Comme le téléphone</option></select>`)}</div>
                 </fieldset>
                 <details open class="storefront-editor-group"><summary data-ui-copy="Palette">Palette</summary>
                     <p class="storefront-palette-help" data-ui-copy="Chaque couleur remplace celle du thème. Un champ vide garde la couleur du thème. Les accents, le fond de page et les surfaces s’appliquent aussi à l’interface Admin.">Chaque couleur remplace celle du thème. Un champ vide garde la couleur du thème. Les accents, le fond de page et les surfaces s’appliquent aussi à l’interface Admin.</p>
@@ -148,8 +151,15 @@ export function createStorefrontEditor({session, upload, toast}) {
             form.querySelector(`[data-swatch="${key}"]`).value = draft.palette[key] || themeColor(draft.theme, key);
         }
     }
+    // Two themes in the list; "charbon-light" and followDevice are how Charbon's start mode is stored.
+    function fillTheme() {
+        const charbon = draft.theme !== 'bigtac';
+        controls.theme.value = charbon ? 'charbon' : 'bigtac';
+        controls.startMode.value = draft.followDevice ? 'auto' : draft.theme === 'charbon-light' ? 'light' : 'dark';
+        dialog.querySelector('.storefront-start-mode').hidden = !charbon;
+    }
     function syncThemeMode() {
-        dark.checked = themePresets[draft.theme].mode === 'dark';
+        dark.checked = draft.followDevice ? matchMedia('(prefers-color-scheme: dark)').matches : themePresets[draft.theme].mode === 'dark';
     }
     function resize() {
         if (!dialog.open) return;
@@ -218,7 +228,7 @@ export function createStorefrontEditor({session, upload, toast}) {
         closed.checked = !['livraison','emporter','sur_place'].some(mode => orderingAvailable(latest, mode));
         device.value = matchMedia('(max-width:800px)').matches ? 'mobile' : 'desktop';
         section.value = 'hero';
-        controls.theme.value = draft.theme;
+        fillTheme();
         syncThemeMode();
         fillPalette();
         fillCopy();
@@ -272,10 +282,13 @@ export function createStorefrontEditor({session, upload, toast}) {
         const key = input.name;
         if (!draft || input.type === 'file') return;
         if (key === 'locale') fillCopy();
-        else if (key === 'theme') {
+        else if (key === 'theme' || key === 'startMode') {
+            const next = controls.theme.value === 'bigtac' ? 'bigtac' : controls.startMode.value === 'light' ? 'charbon-light' : 'charbon';
             // A new theme starts from its own colours; the previous theme's overrides would clash with it.
-            draft.theme = input.value;
-            for (const [color] of paletteFields) draft.palette[color] = '';
+            if (next !== draft.theme) for (const [color] of paletteFields) draft.palette[color] = '';
+            draft.theme = next;
+            draft.followDevice = next === 'charbon' && controls.startMode.value === 'auto';
+            fillTheme();
             syncThemeMode();
             fillPalette();
         } else if (input.dataset.swatch) {

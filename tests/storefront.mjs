@@ -315,6 +315,8 @@ try {
     await snap(page, 'state-submit-error');
     await page.evaluate(() => { window.__fixture.failSubmission = false; });
     await page.locator('#btnFinalize').click();
+    await page.locator('#confirmationModal').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
     await page.locator('#orderTracker').waitFor({ state: 'visible' });
     const payload = await page.evaluate(() => window.__fixture.orders[0]);
     check(payload.status === 'pending' && payload.type === 'emporter' && payload.total === 27 && payload.items[0].qty === 1, 'Mock order retains existing payload format');
@@ -370,9 +372,11 @@ try {
     check(await short.page.locator('#footer-instagram').evaluate(el => el.getBoundingClientRect().bottom <= document.getElementById('fabCart').getBoundingClientRect().top), 'Final footer links remain reachable above the mobile cart');
     await short.page.locator('#fabCart').click();
     await short.page.locator('#btnGoToCheckout').click();
+    check(await short.page.locator('#summaryModal').isVisible(), 'Table QR skips the contact and reception steps');
+    await short.page.getByRole('button', { name: 'Ajouter une précision', exact: true }).click();
     await short.page.setViewportSize({ width: 320, height: 420 });
     await short.page.locator('#customerNote').fill('Une note sur un petit écran');
-    check(await short.page.getByRole('button', { name: 'Choisir la réception', exact: true }).evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'Checkout action fits reduced viewport height');
+    check(await short.page.getByRole('button', { name: 'Continuer', exact: true }).evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'Checkout action fits reduced viewport height');
     check(await short.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No overflow with reduced viewport height');
     await snap(short.page, '320-short-checkout');
     await short.context.close();

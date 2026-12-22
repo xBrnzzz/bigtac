@@ -18,7 +18,7 @@ export const paletteFields = [
 // The Charbon presets share a layout. Each sets the default mode for new visitors.
 export const themePresets = {
     bigtac: {label:'BIGTAC classique', description:'L’interface actuelle : papier chaud et orange BIGTAC.', mode:'light', palette:{}},
-    charbon: {label:'Charbon', description:'Nouvelle interface : charbon, éléments translucides, un seul accent.', mode:'dark', palette:{
+    charbon: {label:'Charbon', description:'Interface épurée avec un seul accent, en clair ou en sombre.', mode:'dark', palette:{
         accent:'#e11d38', background:'#141416', surface:'#1e1e21', hero:'#141416', footer:'#101012', glovo:'#ffc244'
     }},
     'charbon-light': {label:'Charbon clair', description:'La même interface sur fond clair.', mode:'light', palette:{
@@ -59,8 +59,10 @@ export function storefrontAppearance(config = {}) {
     const glovo = value.glovo ?? {};
     const name = string(config.restaurantName, 120);
     const defaultListing = !name || /^big\s*tac$/i.test(name) ? GLOVO_LISTING : '';
+    const theme = themeIds.includes(value.theme) ? value.theme : 'bigtac';
     return {
-        theme: themeIds.includes(value.theme) ? value.theme : 'bigtac',
+        theme,
+        followDevice: theme === 'charbon' && value.followDevice === true,
         palette: Object.fromEntries(paletteFields.map(([key]) => [key, hex(value.palette?.[key]) ? value.palette[key] : ''])),
         heroImage: safeURL(value.heroImage) ? value.heroImage : '',
         heroPosition: imagePositions.includes(value.heroPosition) ? value.heroPosition : '',
@@ -80,6 +82,7 @@ export function storefrontAppearance(config = {}) {
 export function storefrontAppearanceIssue(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return 'Configuration de vitrine invalide.';
     if (!themeIds.includes(value.theme)) return 'Thème inconnu.';
+    if (value.followDevice !== undefined && typeof value.followDevice !== 'boolean') return 'Thème inconnu.';
     if (!['showOffers', 'showPopular'].every(key => typeof value[key] === 'boolean')) return 'Visibilité des sections invalide.';
     if (!imagePositions.includes(value.heroPosition) || typeof value.heroImage !== 'string'
         || (value.heroImage && (value.heroImage.length > 2048 || !safeURL(value.heroImage)))) return 'Utilisez une adresse HTTPS valide pour la photo.';
@@ -134,6 +137,12 @@ export function siteTheme(config = {}, preferredMode) {
     };
 }
 
+// A visitor's own light/dark choice wins. Otherwise Charbon can start in the mode the device uses.
+export function startMode(doc, config, saved) {
+    if (['dark', 'light'].includes(saved) || !storefrontAppearance(config).followDevice) return saved;
+    return doc.defaultView?.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 function markTheme(doc, theme) {
     const root = doc.documentElement;
     root.dataset.siteTheme = theme.id === 'charbon-light' ? 'charbon' : theme.id;
@@ -153,7 +162,7 @@ export function withoutTransitions(doc, change) {
 export function applyAdminPalette(doc, config = {}) {
     const savedTheme = config.storefront?.theme;
     const key = 'bigtacAdminMode:' + savedTheme;
-    const theme = siteTheme(config, doc.defaultView?.localStorage.getItem(key));
+    const theme = siteTheme(config, startMode(doc, config, doc.defaultView?.localStorage.getItem(key)));
     const toggle = doc.getElementById('admin-mode-toggle');
     if (toggle) {
         toggle.hidden = theme.id === 'bigtac';
@@ -215,7 +224,7 @@ export function renderStorefrontHours(doc, hours, language, translate) {
 
 export function renderStorefrontAppearance(doc, config, {language, translate, open, table = false, localImage = '', preferredMode}) {
     const settings = storefrontAppearance(config);
-    const theme = siteTheme(config, preferredMode);
+    const theme = siteTheme(config, startMode(doc, config, preferredMode));
     const styles = doc.documentElement.style;
     applyPalette(styles, theme.palette);
     markTheme(doc, theme);
