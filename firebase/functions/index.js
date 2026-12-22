@@ -5,7 +5,7 @@ import { logger, setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { ALLOWED_ORIGINS, REGION } from './config.js';
-import { OrderRefusal, RATE_LIMIT, parseOrderRequest, priceOrder, recentOrders, trackingRecord } from './order-core.js';
+import { OrderRefusal, RATE_LIMIT, limitSubject, parseOrderRequest, priceOrder, recentOrders, trackingRecord } from './order-core.js';
 
 initializeApp();
 const db = getFirestore();
@@ -22,7 +22,8 @@ async function createOrder(request) {
     // Both IDs derive from the customer's secret request key: a retry finds its first order.
     const orderRef = db.collection('orders').doc(`ord-${digest(`order:${request.requestKey}`)}`);
     const trackingId = `trk-${digest(`tracking:${request.requestKey}`)}`;
-    const limitRef = db.collection('orderLimits').doc(digest(request.customer.phone.replace(/^\+212/, '0')));
+    const limit = limitSubject(request);
+    const limitRef = db.collection('orderLimits').doc(digest(limit.key));
     const references = promo => [...new Set(request.lines.filter(line => line.isPromo === promo).map(line => line.id))]
         .map(id => db.collection(promo ? 'promotions' : 'menuItems').doc(id));
 
@@ -39,7 +40,7 @@ async function createOrder(request) {
             promotionRefs.length ? tx.getAll(...promotionRefs) : []
         ]);
         const now = Date.now();
-        const recent = recentOrders(limits.data()?.at, now);
+        const recent = recentOrders(limits.data()?.at, now, limit.max);
         const order = {
             ...priceOrder(request, {
                 config: config.data(),

@@ -43,7 +43,7 @@ try {
         const prefix = `${width}-${dark ? 'dark' : 'light'}`;
         const settle = () => page.waitForTimeout(reduced ? 320 : 800);
         check((await page.locator('#promotions-title').textContent()).trim() === 'Promotions', 'Promotion label is updated');
-        check((await page.locator('#popular-title').textContent()).trim() === 'Best Seller', 'Best Seller label is updated');
+        check((await page.locator('#popular-title').textContent()).trim() === 'Les plus commandés', 'Best Seller label is updated');
         const readable = await page.locator('#popularGrid .product-card').first().evaluate(card => {
             const luminance = colour => {
                 const linear = colour.match(/[\d.]+/g).slice(0, 3).map(value => Number(value) / 255)

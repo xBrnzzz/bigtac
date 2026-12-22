@@ -265,6 +265,11 @@ async function serverCheckout() {
     equal(await place(delivery), first, 'A retry after closing still finds the saved order');
     await settings({ isOpen: true, orderingModes: { emporter: false } });
     await refused('Service turned off', request([simple()], 2700), 'closed');
+    await settings({ orderingModes: {}, pausedUntil: Date.now() + 20 * 60000 });
+    await refused('Paused restaurant', request([simple()], 2700), 'closed');
+    await settings({ pausedUntil: Date.now() - 1000 });
+    check((await place(request([simple()], 2700))).ok, 'Orders resume when the pause ends');
+    await settings({ pausedUntil: null });
     const closedAllWeek = Array.from({ length: 7 }, () => ({ closed: true, start: '10:00', end: '22:00' }));
     await settings({ orderingModes: {}, openingHours: closedAllWeek });
     await refused('Outside opening hours', request([simple()], 2700), 'closed');
@@ -286,6 +291,20 @@ async function serverCheckout() {
     const phone = newPhone(), same = value => ({ customer: { name: 'Client', phone: value, address: '', note: '' } });
     for (let index = 0; index < 5; index++) check((await place(request([simple()], 2700, same(index % 2 ? phone : phone.replace(/^0/, '+212'))))).ok, `Order ${index + 1} from one phone`);
     await refused('Sixth order in ten minutes', request([simple()], 2700, same(phone)), 'too-many-orders');
+
+    // A guest at a numbered table may leave the name and phone empty; nobody else may.
+    const guest = (type, tableNumber, extra = {}) => ({ type, tableNumber, customer: { name: '', phone: '', address: 'Rue', note: '', ...extra } });
+    const atTable = await place(request([simple()], 2700, guest('sur_place', '4')));
+    check(atTable.ok, 'Table order without a phone');
+    const tableOrders = (await admin.collection('orders').where('tableNumber', '==', '4').get()).docs.map(row => row.data());
+    equal(tableOrders.map(row => [row.customer.name, row.customer.phone, row.location]), [['Table 4', '', 'Sur Place (Table 4)']], 'Table order names its table');
+    await refused('Table order with a wrong phone', request([simple()], 2700, guest('sur_place', '4', { phone: '123' })), 'invalid');
+    await refused('Eat in without a table or phone', request([simple()], 2700, guest('sur_place', ' ', { name: 'Client' })), 'invalid');
+    for (const type of ['emporter', 'livraison']) await refused(`${type} cannot use a table to skip the phone`, request([simple()], 2700, guest(type, '4', { name: 'Client' })), 'invalid');
+    for (let index = 2; index <= 10; index++) check((await place(request([simple()], 2700, guest('sur_place', '4')))).ok, `Order ${index} from one table`);
+    await refused('Eleventh order from one table in ten minutes', request([simple()], 2700, guest('sur_place', '4')), 'too-many-orders');
+    check((await place(request([simple()], 2700, guest('sur_place', '5')))).ok, 'Another table still orders');
+    check((await place(request([simple()], 2700, guest('sur_place', '4', { phone: newPhone() })))).ok, 'A guest with a phone has their own limit');
 
     // Tracking follows staff.
     for (const status of ['confirmed', 'en_livraison', 'delivered']) {

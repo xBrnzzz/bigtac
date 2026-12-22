@@ -116,10 +116,12 @@ try {
     check((await customer.locator('#orderSubmissionError').innerText()).includes('prix a changé'), 'Price change is explained');
     check(await total() === 46 && (await db.collection('orders').get()).empty, 'New total shown and nothing ordered');
     await customer.locator('#btnFinalize').click();
-    await customer.locator('#orderTracker').waitFor({ state: 'visible' });
+    await customer.locator('#confirmationModal').waitFor({ state: 'visible' });
     await tracked(customer, 'va confirmer');
     const order = await soleOrder();
     check(order.data().total === 46 && order.data().pricedBy === 'server', 'Server total saved');
+    const confirmation = await customer.locator('#confirmationModal').innerText();
+    check(confirmation.includes(order.data().shortId) && /\b46\b/.test(confirmation), 'Confirmation shows the saved number and total');
 
     // The customer's own browser cannot reach the order behind the tracking bar.
     const access = await customer.evaluate(async id => {

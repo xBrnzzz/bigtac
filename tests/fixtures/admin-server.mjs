@@ -41,7 +41,7 @@ export async function startAdminFixtureServer(port = 0) {
                     content = content.replaceAll(source, `/fixture-assets/${name}`);
                 }
             }
-            response.setHeader('Content-Type', ({ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg' })[path.extname(file)] || 'application/octet-stream');
+            response.setHeader('Content-Type', ({ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg' })[path.extname(file)] || 'application/octet-stream');
             response.end(content);
         } catch { response.writeHead(404); response.end(); }
     });

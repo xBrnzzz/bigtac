@@ -70,8 +70,14 @@ export function settingsIssues(p){
     if(p.openingHours&&(!Array.isArray(p.openingHours)||p.openingHours.length!==7||p.openingHours.some(d=>!d||typeof d.closed!=='boolean'||!d.closed&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.end)||d.start===d.end))))issues.push('Horaires invalides.');
     return [...new Set(issues)];
 }
+// A pause is one instant in settings/config, so it ends by itself. Anything longer than two hours is not a pause and is ignored.
+export const PAUSE_LIMIT=2*60*60*1000;
+export function pausedUntil(config,now=Date.now()){
+    const until=config?.pausedUntil;
+    return config?.isOpen!==false&&Number.isFinite(until)&&until>now&&until-now<=PAUSE_LIMIT?until:null;
+}
 export function orderingAvailable(config,mode,now=Date.now()){
-    if(config.isOpen===false||config.orderingModes?.[mode]===false)return false;
+    if(config.isOpen===false||pausedUntil(config,now)||config.orderingModes?.[mode]===false)return false;
     if(!Array.isArray(config.openingHours)||config.openingHours.length!==7)return true;
     const zone=validZone(config.reportingTimezone)?config.reportingTimezone:'Africa/Casablanca';
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now),get=type=>parts.find(p=>p.type===type).value;

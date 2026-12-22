@@ -86,6 +86,7 @@
 .storefront-theme-group legend { float:left; width:100%; padding-block:12px 0; font-weight:700; }
 .storefront-theme-group legend + * { clear:both; }
 .storefront-theme-list { display:grid; gap:8px; margin-top:10px; }
+.storefront-start-mode { margin-top:12px; }
 .storefront-theme-option {
     position:relative; display:grid; grid-template-columns:58px minmax(0,1fr); gap:12px; align-items:center;
     min-height:58px; padding:9px 12px; border:1px solid var(--editor-line); border-radius:var(--admin-control-radius,8px);

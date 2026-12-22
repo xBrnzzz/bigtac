@@ -6,7 +6,8 @@ import { deliveryFee } from './shared/order-request.js';
 
 export const MAX_LINES = 40;
 export const MAX_QUANTITY = 50;
-export const RATE_LIMIT = { orders: 5, windowMs: 10 * 60 * 1000 };
+// A table is shared by several guests, so it may send more orders than one phone.
+export const RATE_LIMIT = { orders: 5, tableOrders: 10, windowMs: 10 * 60 * 1000 };
 
 // Reasons are part of the contract with index.html, which translates them.
 export class OrderRefusal extends Error {
@@ -46,20 +47,24 @@ export function parseOrderRequest(data) {
     if (typeof data.requestKey !== 'string' || !/^[A-Za-z0-9-]{32,80}$/.test(data.requestKey)) throw invalid('requestKey');
     if (!['livraison', 'emporter', 'sur_place'].includes(data.type)) throw invalid('type');
     if (!isObject(data.customer)) throw invalid('customer');
+    const tableNumber = data.type === 'sur_place' ? text(data.tableNumber ?? '', 'tableNumber', 30) : '';
+    // Staff can find a guest at a numbered table, so only there are the name and phone optional.
     const phone = text(data.customer.phone, 'phone', 40).replace(/[\s\-.()]/g, '');
-    if (!/^(\+212|0)(5|6|7)\d{8}$/.test(phone)) throw invalid('phone');
+    const name = text(data.customer.name, 'name', 120) || (tableNumber ? `Table ${tableNumber}` : '');
+    if (name.length < 2) throw invalid('name');
+    if (!(tableNumber && !phone) && !/^(\+212|0)(5|6|7)\d{8}$/.test(phone)) throw invalid('phone');
     if (!Array.isArray(data.lines) || !data.lines.length || data.lines.length > MAX_LINES) throw invalid('lines');
     if (!Number.isSafeInteger(data.expectedTotalCents) || data.expectedTotalCents < 0) throw invalid('expectedTotalCents');
     return {
         requestKey: data.requestKey,
         type: data.type,
         customer: {
-            name: text(data.customer.name, 'name', 120, 2),
+            name,
             phone,
             address: data.type === 'livraison' ? text(data.customer.address, 'address', 2000, 1) : '',
             note: text(data.customer.note ?? '', 'note', 1000)
         },
-        tableNumber: data.type === 'sur_place' ? text(data.tableNumber ?? '', 'tableNumber', 30) : '',
+        tableNumber,
         lines: data.lines.map(line => {
             if (!isObject(line) || typeof line.isPromo !== 'boolean') throw invalid('lines');
             if (!Number.isSafeInteger(line.qty) || line.qty < 1 || line.qty > MAX_QUANTITY) throw invalid('qty');
@@ -165,9 +170,14 @@ export function priceOrder(request, catalog) {
     };
 }
 
-export function recentOrders(timestamps, now) {
+// Who the order limit counts: the phone however it is written, or the table when there is no phone.
+export const limitSubject = ({ customer, tableNumber }) => customer.phone
+    ? { key: customer.phone.replace(/^\+212/, '0'), max: RATE_LIMIT.orders }
+    : { key: `table:${tableNumber.toLowerCase()}`, max: RATE_LIMIT.tableOrders };
+
+export function recentOrders(timestamps, now, max = RATE_LIMIT.orders) {
     const recent = (Array.isArray(timestamps) ? timestamps : []).filter(at => Number.isFinite(at) && at > now - RATE_LIMIT.windowMs);
-    if (recent.length >= RATE_LIMIT.orders) throw new OrderRefusal('too-many-orders');
+    if (recent.length >= max) throw new OrderRefusal('too-many-orders');
     return [...recent, now];
 }
 

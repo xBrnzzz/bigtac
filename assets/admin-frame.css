@@ -1,0 +1,67 @@
+/* The Admin frame: side menu and top bar are one surface with one thin edge, in every theme.
+   Top bar: restaurant and whether it is open on one side, tools and the account on the other. */
+.admin-body .admin-sidebar.admin-sidebar,
+.admin-body .admin-topbar.admin-topbar { background:var(--admin-surface)!important; }
+.admin-body .admin-workspace.admin-workspace { padding:0; background:var(--admin-ground)!important; }
+:root .admin-body #views-container { border:0; border-radius:0; }
+:root .admin-body .admin-topbar { height:64px; min-height:64px; border-bottom:1px solid var(--admin-border); }
+:root .admin-body .admin-sidebar { overflow:hidden auto; border:0; border-inline-end:1px solid var(--admin-border); }
+
+:root[data-site-theme] body.admin-body { background:var(--admin-ground); }
+
+/* Logo: no shadow, no loose line. */
+:root .admin-body .admin-brand { border:0; }
+:root .admin-body .admin-brand img { box-shadow:none; }
+
+/* The account lives in the top bar only. */
+.admin-body .admin-sidebar .admin-account { display:none; }
+.admin-body .admin-sidebar #logout-btn { margin-top:auto; }
+
+/* Page titles are on the page; the bar keeps one for screen readers. */
+.admin-body .admin-location h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.admin-body .admin-location .location-restaurant { max-width:min(40vw,280px); font-size:16px; }
+
+/* Open or closed is the only label with a colour. */
+#admin-app #admin-store-status:not([hidden]) {
+    min-height:28px; padding:0 10px; gap:0; border:0; border-radius:999px;
+    background:var(--admin-green-bg); color:var(--admin-positive); font-size:13px; font-weight:600; white-space:nowrap;
+}
+#admin-app #admin-store-status[data-open=false] { background:var(--admin-red-bg); color:var(--admin-negative); }
+.admin-body :is(.admin-store-status,#admin-connection)::before { width:8px; height:8px; margin:0; margin-inline-end:7px; }
+#admin-app .admin-top-actions #admin-connection { display:inline-flex; white-space:nowrap; min-height:28px; padding:0 10px; border:0; color:var(--admin-warning); font-size:13px; font-weight:600; }
+#admin-app .admin-top-actions #admin-connection:empty { display:none; }
+
+/* Tools: one height, one shape, no fill until hover. */
+:root .admin-body .admin-top-actions { gap:4px; }
+#admin-app .admin-topbar :is(.lang-toggle-btn,#admin-mode-toggle,.admin-preview,.admin-profile-button) {
+    height:44px; min-height:44px; border:0; border-radius:10px; background:transparent!important; box-shadow:none!important;
+    color:var(--admin-text); font-size:14px; font-weight:500;
+}
+#admin-app .admin-topbar #admin-mode-toggle { width:44px; }
+.admin-body .admin-top-actions .admin-preview { padding-inline:12px; }
+#admin-app .admin-topbar :is(.lang-toggle-btn,#admin-mode-toggle,.admin-preview,.admin-profile-button):hover { background:var(--admin-neutral-hover,var(--admin-raised))!important; }
+#admin-app .admin-topbar #admin-profile-button { gap:10px; padding-inline:8px; margin-inline-start:8px; }
+#admin-app .admin-topbar .admin-avatar { background:var(--admin-raised); color:var(--admin-text); box-shadow:none; font-size:13px; font-weight:700; }
+.admin-body .admin-profile-copy { text-align:start; }
+.admin-body .admin-profile-copy strong { font-size:14px; line-height:1.3; }
+.admin-body .admin-profile-copy small { font-size:12px; line-height:1.3; }
+
+/* Pages start at the same distance below the bar in every theme. */
+#admin-app .admin-page { padding-block-start:24px; }
+
+@media (max-width:767px) { #admin-app .admin-page { padding-block-start:18px; } }
+@media (max-width:999px) { #admin-app .admin-topbar #admin-profile-button { display:none; } }
+@media (min-width:1000px) {
+    /* The bar starts where the page starts. */
+    #admin-app .admin-topbar { padding-inline:clamp(24px,2.5vw,48px); }
+    /* Classic already names the restaurant beside its logo. */
+    :root:not([data-site-theme="charbon"]) .admin-body .admin-location .location-restaurant { display:none; }
+    /* Charbon's slim rail: labels large enough to read, room for the longest word. */
+    :root[data-site-theme="charbon"] .admin-body .admin-app { grid-template-columns:112px minmax(0,1fr); }
+    :root[data-site-theme="charbon"] .admin-body .admin-sidebar { padding:16px 8px; }
+    :root[data-site-theme="charbon"] .admin-body .admin-sidebar .admin-nav-link { width:94px; border-radius:14px; font-size:13px; box-shadow:none; }
+    :root[data-site-theme="charbon"] .admin-body .admin-sidebar #logout-btn {
+        flex-direction:column; justify-content:center; gap:4px; width:94px; padding:8px 0; color:var(--ch-muted); font-size:13px; line-height:1.25;
+    }
+    :root[data-site-theme="charbon"] .admin-body .admin-sidebar #logout-btn span { position:static; width:auto; height:auto; clip:auto; }
+}
