@@ -106,14 +106,16 @@ try {
     await service.selectOption('other');
     assert.equal(await text('count'), '0');
     assert.ok(await page.locator('#analysis-detail').isHidden());
+    assert.equal(await page.evaluate(() => __adminFixture.queries.filter(q => q.name === 'orders').length), beforeFilters, 'Filtering reuses the loaded orders');
     await liveButton.focus();
     await page.keyboard.press('Space');
     assert.ok(await report.isHidden());
     assert.equal(await page.locator('#overview-orders').innerText(), liveCount, 'Report filters do not alter live KPIs');
     await analysisButton.click();
+    const afterReturn = await page.evaluate(() => __adminFixture.queries.filter(q => q.name === 'orders').length);
     await period.selectOption('week');
     await service.selectOption('all');
-    assert.equal(await page.evaluate(() => __adminFixture.queries.filter(q => q.name === 'orders').length), beforeFilters, 'Filtering reuses the loaded orders');
+    assert.equal(await page.evaluate(() => __adminFixture.queries.filter(q => q.name === 'orders').length), afterReturn, 'Resetting filters reuses the loaded orders');
     await period.selectOption('month');
     const month = page.locator('#analysis-month');
     await page.waitForFunction(()=>document.querySelector('#analysis-count').textContent==='10');

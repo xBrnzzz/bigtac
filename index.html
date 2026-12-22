@@ -579,7 +579,7 @@
 
     <!-- MAIN JAVASCRIPT MODULE -->
     <script type="module">
-        import { db, collection, getDocs, query, orderBy, addDoc, serverTimestamp, doc, onSnapshot } from './firebase-config.js';
+        import { db, collection, getDocs, getDoc, query, where, orderBy, setDoc, serverTimestamp, doc, onSnapshot } from './firebase-config.js';
 
         import {available as menuAvailable,listed as menuListed,categoryFor,cartMenuIssue,fingerprint as menuFingerprint} from './assets/menu-model.js';
         import { buildCustomizationSteps, choiceRules, selectionIssue, customizationPrice, cartSelections, cartChoiceSelections, optionSnapshot, moneyCents } from './assets/customization.js';
@@ -587,7 +587,7 @@
         import { setupCarousel } from './assets/carousels.js';
         import { watchDishImages } from './assets/dish-images.js';
         watchDishImages(document);
-        import { i18n, t, setUiText } from './assets/i18n.js';
+        import { i18n, t, setUiText, uiText } from './assets/i18n.js';
         import { renderStorefrontAppearance, renderStorefrontHours, withoutTransitions } from './assets/storefront-appearance.js';
 
         // --- CONFIG & CONSTANTS ---
@@ -623,7 +623,60 @@
         let wizardData = {};
         let checkoutData = { name: '', phone: '', note: '', type: '', address: '', tableNumber: '', location: '', deliveryPrice: 0 };
         let activeOrderUnsubscribe = null;
+        let stopSettings = null;
         let selectedZoneId = null;
+        let lastPromoTickKey = '';
+        let pendingOrderMem = null;
+        const SHORT_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const PENDING_ORDER_KEY = 'bigtacPendingOrder';
+        const LAST_COMMITTED_ORDER_KEY = 'bigtacLastOrder';
+        const storageGet = key => { try { return localStorage.getItem(key); } catch { return null; } };
+        const storageSet = (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } };
+        const storageRemove = key => { try { localStorage.removeItem(key); } catch {} };
+        function readJsonStorage(key) {
+            const raw = storageGet(key);
+            if (!raw) return null;
+            try { return JSON.parse(raw); } catch { return null; }
+        }
+        function generateShortId(length = 6) {
+            const bytes = new Uint8Array(length);
+            if (globalThis.crypto?.getRandomValues) crypto.getRandomValues(bytes);
+            else for (let i = 0; i < length; i++) bytes[i] = Math.floor(Math.random() * 256);
+            return Array.from(bytes, b => SHORT_ID_ALPHABET[b & 31]).join('');
+        }
+        function generateOrderDocId() {
+            if (globalThis.crypto?.randomUUID) return `ord-${crypto.randomUUID()}`;
+            return `ord-${Date.now().toString(36)}-${generateShortId(8).toLowerCase()}`;
+        }
+        function orderPayloadFingerprint(items, data) {
+            return JSON.stringify({
+                type: data.type, name: data.name, phone: data.phone, address: data.address || '',
+                tableNumber: data.tableNumber || '', note: data.note || '', deliveryPrice: data.deliveryPrice || 0,
+                items: items.map(i => [i.id, i.isPromo === true, i.qty, i.totalPrice, (i.selectedOptions || []).map(o => o.name), (i.supplements || []).map(s => s.name)])
+            });
+        }
+        function readPendingOrder() {
+            const raw = storageGet(PENDING_ORDER_KEY);
+            if (raw) { try { const parsed = JSON.parse(raw); if (parsed?.id && parsed?.fingerprint) return parsed; } catch {} }
+            return pendingOrderMem;
+        }
+        function savePendingOrder(entry) {
+            pendingOrderMem = entry;
+            if (entry) storageSet(PENDING_ORDER_KEY, JSON.stringify(entry));
+            else storageRemove(PENDING_ORDER_KEY);
+        }
+        async function withOrderSubmitLock(fn) {
+            if (navigator.locks?.request) {
+                return navigator.locks.request('bigtac-order-submit', fn);
+            }
+            return fn();
+        }
+        const PLUS_ICON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+        const renderedCardFingerprints = new Map();
+        const popularCardFingerprints = new Map();
+        let renderedCategoryKey = '';
+        let renderedMenuOrderKey = '';
+        let renderedPopularOrderKey = '';
 
         // Detect QR code table identifier (?table=4 or ?t=4)
         const urlParams = new URLSearchParams(window.location.search);
@@ -682,7 +735,7 @@
 
         const money = value => `${new Intl.NumberFormat({fr:'fr-MA',en:'en-GB',ar:'ar-MA'}[i18n.getLang()], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0)} Dh`;
         const optionPrice = value => Number(value) === 0 ? t('modal.included') : `${Number(value) > 0 ? '+' : '−'}${money(Math.abs(Number(value)))}`;
-        const refreshIcons = () => { if (window.feather) feather.replace(); };
+        const refreshIcons = () => { if (window.feather && document.querySelector('[data-feather]')) feather.replace(); };
         let toastTimer;
         window.showToast = (message, type = 'success', action = null) => {
             const region = document.getElementById('toastRegion');
@@ -788,7 +841,27 @@
             updateCartUI();
 
             // Real-time store configuration
-            onSnapshot(doc(db, "settings", "config"), {includeMetadataChanges:true}, (docSnap) => {
+            subscribeSettings();
+
+            // Fetch categories, items, and promotions concurrently
+            try {
+                await Promise.all([
+                    fetchCategories(),
+                    fetchItems(),
+                    fetchPromotions()
+                ]);
+            } catch (err) {
+                console.error("Initialization error:", err);
+            }
+
+            initOrderTracker();
+            renderDeliveryZones();
+            if (window.feather) feather.replace();
+        }
+
+        function subscribeSettings() {
+            stopSettings?.();
+            stopSettings = onSnapshot(doc(db, "settings", "config"), {includeMetadataChanges:true}, (docSnap) => {
                 const confirmed = !docSnap.metadata?.fromCache && !docSnap.metadata?.hasPendingWrites;
                 configReady = confirmed && docSnap.exists();
                 if (confirmed) {
@@ -809,21 +882,6 @@
                 document.getElementById('storeStatus').textContent = t('hero.unconfirmed');
                 updateCartUI();
             });
-
-            // Fetch categories, items, and promotions concurrently
-            try {
-                await Promise.all([
-                    fetchCategories(),
-                    fetchItems(),
-                    fetchPromotions()
-                ]);
-            } catch (err) {
-                console.error("Initialization error:", err);
-            }
-
-            initOrderTracker();
-            renderDeliveryZones();
-            if (window.feather) feather.replace();
         }
 
         const modes=['livraison','emporter','sur_place'];
@@ -853,7 +911,11 @@
             allCategories=categoryRows.filter(row=>row.isVisible!==false).map(row=>row.name);
             categoryImages=Object.fromEntries(categoryRows.map(row=>[row.name,row.image||'']));
             const controls=document.getElementById('categoryFilters');
-            controls.innerHTML=allCategories.map(name=>`<button type="button" onclick="filterSection(decodeURIComponent('${encodeURIComponent(name).replace(/'/g,'%27')}'))" class="filter-btn-pill" data-cat="${escapeCardText(name)}" aria-pressed="false">${escapeCardText(name)}</button>`).join('');
+            const nextCatKey=JSON.stringify(allCategories);
+            if(nextCatKey!==renderedCategoryKey){
+                renderedCategoryKey=nextCatKey;
+                controls.innerHTML=allCategories.map(name=>`<button type="button" onclick="filterSection(decodeURIComponent('${encodeURIComponent(name).replace(/'/g,'%27')}'))" class="filter-btn-pill" data-cat="${escapeCardText(name)}" aria-pressed="false">${escapeCardText(name)}</button>`).join('');
+            }
             if(!allCategories.includes(activeCategory))activeCategory=null;
             renderMenuSections(allItems);renderPopular(allItems);applyMenuFilters();
             document.getElementById('menuContent').setAttribute('aria-busy','false');
@@ -864,7 +926,7 @@
             updateCartUI();
         }
         function catalogError() {
-            stockReady=false;
+            stockReady=false;renderedCategoryKey='';renderedMenuOrderKey='';renderedPopularOrderKey='';renderedCardFingerprints.clear();popularCardFingerprints.clear();
             document.getElementById('menuContent').setAttribute('aria-busy','false');
             document.getElementById('menuContent').innerHTML=`<div class="empty-state" role="alert"><h3 data-i18n="menu.error_title">${t('menu.error_title')}</h3><p data-i18n="menu.error_help">${t('menu.error_help')}</p><button type="button" class="secondary-button" onclick="retryMenu()" data-i18n="common.retry">${t('common.retry')}</button></div>`;
             updateCartUI();
@@ -872,6 +934,7 @@
         function fetchCategories() {
             stopMenuCategories?.();categoriesReady=false;
             return new Promise(resolve=>{
+                // Keep all categories (small collection) so hiding a category also hides legacy items lacking categoryId via menuListed().
                 stopMenuCategories=onSnapshot(query(collection(db,'categories'),orderBy('order','asc')),snapshot=>{
                     categoryRows=[];snapshot.forEach(row=>categoryRows.push({...row.data(),id:row.id}));
                     categoriesReady=!snapshot.metadata?.fromCache;applyLiveCatalog();resolve();
@@ -881,18 +944,19 @@
         function fetchItems() {
             stopMenuItems?.();itemsReady=false;
             return new Promise(resolve=>{
-                stopMenuItems=onSnapshot(query(collection(db,'menuItems'),orderBy('order','asc')),snapshot=>{
+                stopMenuItems=onSnapshot(query(collection(db,'menuItems'),where('isVisible','==',true),orderBy('order','asc')),snapshot=>{
                     rawMenuItems=[];snapshot.forEach(row=>rawMenuItems.push({...row.data(),id:row.id}));
                     rawMenuItems.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
                     itemsReady=!snapshot.metadata?.fromCache;applyLiveCatalog();resolve();
                 },()=>{itemsReady=false;catalogError();resolve();});
             });
         }
-        window.addEventListener('pagehide',()=>{stopMenuItems?.();stopMenuCategories?.();stopPromotions?.();clearInterval(promoTimer);});
-        window.addEventListener('pageshow',event=>{if(event.persisted)window.retryMenu();});
+        window.addEventListener('pagehide',()=>{stopSettings?.();stopSettings=null;stopMenuItems?.();stopMenuCategories?.();stopPromotions?.();activeOrderUnsubscribe?.();activeOrderUnsubscribe=null;clearInterval(promoTimer);});
+        window.addEventListener('pageshow',event=>{if(event.persisted){subscribeSettings();window.retryMenu();initOrderTracker();}});
 
         function renderLivePromotions(){
             allPromotions=rawPromotions.filter(p=>promotionState(p)==='active');
+            lastPromoTickKey=`${storeAvailable()}|${allPromotions.map(p=>p.id).join(',')}`;
             const container=document.getElementById('promotionsGrid');
             container.innerHTML=allPromotions.map(p=>createCardHTML(p,'h3','offer')).join('');setupCarousel(container);
             syncDiscoveryVisibility();
@@ -908,21 +972,38 @@
                 stopPromotions=onSnapshot(collection(db,'promotions'),{includeMetadataChanges:true},snap=>{
                     rawPromotions=snap.docs.map(d=>({...d.data(),id:d.id,isPromo:true})).sort(compareOfferOrder);promotionsReady=!(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites);renderLivePromotions();resolve();
                 },()=>{promotionsReady=false;stockReady=false;updateCartUI();resolve();});
-                promoTimer=setInterval(()=>{applyRestaurantConfig();if(menuFingerprint(allPromotions)!==menuFingerprint(rawPromotions.filter(p=>promotionState(p)==='active')))renderLivePromotions();else updateCartUI();},30000);
+                promoTimer=setInterval(()=>{
+                    const nextPromos=rawPromotions.filter(p=>promotionState(p)==='active');
+                    const nextKey=`${storeAvailable()}|${nextPromos.map(p=>p.id).join(',')}`;
+                    if(nextKey!==lastPromoTickKey){
+                        lastPromoTickKey=nextKey;
+                        applyRestaurantConfig();
+                        if(menuFingerprint(allPromotions)!==menuFingerprint(nextPromos))renderLivePromotions();
+                        else updateCartUI();
+                    }
+                },30000);
             });
         }
 
         window.retryMenu = async () => {
+            renderedCategoryKey='';renderedMenuOrderKey='';renderedPopularOrderKey='';renderedCardFingerprints.clear();popularCardFingerprints.clear();
             document.getElementById('menuContent').setAttribute('aria-busy', 'true');
             document.getElementById('menuContent').innerHTML = '<p class="loading-state" role="status" data-ui-copy="Chargement de la carte…">Chargement de la carte…</p>';
             await Promise.all([fetchCategories(), fetchItems(), fetchPromotions()]);
         };
 
-        // --- RENDER MENU SECTIONS ---
+        // --- RENDER MENU SECTIONS (incremental per-card patch) ---
+        function itemCardFingerprint(item, variant = 'menu') {
+            return JSON.stringify([i18n.getLang(), variant, item.name, item.price, item.description || '', item.imageUrl || '', categoryImages[item.category] || '', menuAvailable(item), item.isPromo === true, item.category || '']);
+        }
+        function parseCardElement(html) {
+            const tpl = document.createElement('template');
+            tpl.innerHTML = html.trim();
+            return tpl.content.firstElementChild;
+        }
         function renderMenuSections(items) {
             const container = document.getElementById('menuContent');
             if (!container) return;
-            container.innerHTML = '';
 
             const grouped = {};
             allCategories.forEach(cat => grouped[cat] = []);
@@ -933,34 +1014,74 @@
             });
 
             const renderOrder = [...allCategories, ...Object.keys(grouped).filter(c => !allCategories.includes(c))];
-            let hasContent = false;
-
-            for (const catName of renderOrder) {
-                const catItems = grouped[catName];
-                if (!catItems || catItems.length === 0) continue;
-                hasContent = true;
-
-                const section = document.createElement('section');
-                section.className = 'section-block';
-                section.id = `section-${catName}`;
-
-                section.innerHTML = `
-                    <div class="store-category-heading">
-                        <h3>${escapeCardText(catName)}</h3>
-                        <span>${catItems.length} ${catItems.length === 1 ? (i18n.getLang() === 'ar' ? 'طبق' : i18n.getLang() === 'en' ? 'item' : 'plat') : (i18n.getLang() === 'ar' ? 'أطباق' : i18n.getLang() === 'en' ? 'items' : 'plats')}</span>
-                    </div>
-                    <div class="store-product-grid">
-                        ${catItems.map(item => createCardHTML(item)).join('')}
-                    </div>
-                `;
-                container.appendChild(section);
-            }
-
-            if (!hasContent) {
+            const sectionsToRender = renderOrder.map(catName => [catName, grouped[catName] || []]).filter(([, list]) => list.length > 0);
+            if (!sectionsToRender.length) {
+                renderedMenuOrderKey = '';
+                renderedCardFingerprints.clear();
                 container.innerHTML = `<div class="empty-state"><i data-feather="coffee" aria-hidden="true"></i><h3 data-i18n="menu.empty_title">${t('menu.empty_title')}</h3><p data-i18n="menu.empty_help">${t('menu.empty_help')}</p><button class="secondary-button" type="button" onclick="retryMenu()" data-i18n="menu.refresh">${t('menu.refresh')}</button></div>`;
+                if (window.feather) feather.replace();
+                return;
             }
 
-            if (window.feather) feather.replace();
+            const lang = i18n.getLang();
+            const orderKey = JSON.stringify([lang, sectionsToRender.map(([cat, list]) => [cat, list.map(item => item.id)])]);
+            if (orderKey === renderedMenuOrderKey && container.querySelector('.section-block')) {
+                for (const [, catItems] of sectionsToRender) {
+                    for (const item of catItems) {
+                        const fp = itemCardFingerprint(item, 'menu');
+                        if (renderedCardFingerprints.get(item.id) === fp) continue;
+                        const existing = container.querySelector(`.product-card[data-item-id="${CSS.escape(item.id)}"]`);
+                        if (existing) existing.replaceWith(parseCardElement(createCardHTML(item)));
+                        renderedCardFingerprints.set(item.id, fp);
+                    }
+                }
+                return;
+            }
+
+            renderedMenuOrderKey = orderKey;
+            const nextIds = new Set();
+            const existingSections = new Map([...container.querySelectorAll('.section-block')].map(el => [el.dataset.sectionCat || '', el]));
+            const emptyState = container.querySelector('.empty-state, .loading-state, .skeleton-grid');
+            if (emptyState) container.replaceChildren();
+
+            sectionsToRender.forEach(([catName, catItems], sIndex) => {
+                let section = existingSections.get(catName);
+                const countLabel = `${catItems.length} ${catItems.length === 1 ? (lang === 'ar' ? 'طبق' : lang === 'en' ? 'item' : 'plat') : (lang === 'ar' ? 'أطباق' : lang === 'en' ? 'items' : 'plats')}`;
+                if (!section) {
+                    section = document.createElement('section');
+                    section.className = 'section-block';
+                    section.id = `section-${catName}`;
+                    section.dataset.sectionCat = catName;
+                    section.innerHTML = `<div class="store-category-heading"><h3>${escapeCardText(catName)}</h3><span>${countLabel}</span></div><div class="store-product-grid"></div>`;
+                } else {
+                    existingSections.delete(catName);
+                    const headingSpan = section.querySelector('.store-category-heading span');
+                    if (headingSpan && headingSpan.textContent !== countLabel) headingSpan.textContent = countLabel;
+                }
+                const grid = section.querySelector('.store-product-grid');
+                const existingCards = new Map([...grid.querySelectorAll('.product-card[data-item-id]')].map(el => [el.dataset.itemId, el]));
+                catItems.forEach((item, index) => {
+                    nextIds.add(item.id);
+                    const fp = itemCardFingerprint(item, 'menu');
+                    let card = existingCards.get(item.id);
+                    if (card) {
+                        existingCards.delete(item.id);
+                        if (renderedCardFingerprints.get(item.id) !== fp) {
+                            const replacement = parseCardElement(createCardHTML(item));
+                            card.replaceWith(replacement);
+                            card = replacement;
+                        }
+                    } else {
+                        card = parseCardElement(createCardHTML(item));
+                    }
+                    renderedCardFingerprints.set(item.id, fp);
+                    if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index] || null);
+                });
+                for (const stale of existingCards.values()) stale.remove();
+                if (container.children[sIndex] !== section) container.insertBefore(section, container.children[sIndex] || null);
+            });
+            for (const staleSection of existingSections.values()) staleSection.remove();
+            for (const id of [...renderedCardFingerprints.keys()]) if (!nextIds.has(id)) renderedCardFingerprints.delete(id);
         }
 
         // Escaping applies to the new presentation templates only.
@@ -975,7 +1096,7 @@
             const featured = variant === 'offer' || variant === 'popular';
             const chooseText = menuAvailable(item) ? (variant === 'offer' ? t('modal.composer', 'Composer') : t('modal.choose', 'Choisir')) : t('badge.soldout', 'Rupture de stock');
             return `
-                <article class="menu-card product-card${featured ? ` product-card--${variant}` : ''}">
+                <article class="menu-card product-card${featured ? ` product-card--${variant}` : ''}" data-item-id="${escapeCardText(item.id)}" data-variant="${variant}">
                     <div class="product-card__media">
                         <img src="${escapeCardText(item.imageUrl || fallbackImg)}" alt="${name}" width="640" height="480" loading="lazy" onerror="this.onerror=null; this.src=decodeURIComponent('${encodeURIComponent(fallbackImg).replace(/'/g, '%27')}')">
                     </div>
@@ -987,7 +1108,7 @@
                         <div class="product-card__footer">
                             <div class="product-card__price"><small>${t('modal.from_price', 'À partir de')}</small><strong>${money(item.price)}</strong></div>
                             <button type="button" class="product-card__choose" ${menuAvailable(item)?'':'disabled'} onclick="openItemModal(decodeURIComponent('${itemId}'), ${item.isPromo === true})" aria-label="${chooseText} ${name}">
-                                <span>${chooseText}</span><i data-feather="plus" aria-hidden="true"></i>
+                                <span>${chooseText}</span>${PLUS_ICON_SVG}
                             </button>
                         </div>
                     </div>
@@ -998,6 +1119,21 @@
         function renderPopular(items) {
             const popContainer = document.getElementById('popularGrid');
             const populars = items.filter(item => item.isPopular === true);
+            const orderKey = JSON.stringify([i18n.getLang(), populars.map(item => item.id)]);
+            if (orderKey === renderedPopularOrderKey && popContainer.children.length === populars.length) {
+                for (const item of populars) {
+                    const fp = itemCardFingerprint(item, 'popular');
+                    if (popularCardFingerprints.get(item.id) === fp) continue;
+                    const existing = popContainer.querySelector(`.product-card[data-item-id="${CSS.escape(item.id)}"]`);
+                    if (existing) existing.replaceWith(parseCardElement(createCardHTML(item, 'h3', 'popular')));
+                    popularCardFingerprints.set(item.id, fp);
+                }
+                syncDiscoveryVisibility();
+                return;
+            }
+            renderedPopularOrderKey = orderKey;
+            popularCardFingerprints.clear();
+            for (const item of populars) popularCardFingerprints.set(item.id, itemCardFingerprint(item, 'popular'));
             popContainer.innerHTML = populars.map(item => createCardHTML(item, 'h3', 'popular')).join('');
             setupCarousel(popContainer);
             syncDiscoveryVisibility();
@@ -1250,6 +1386,7 @@
                 choiceSelections:cartChoiceSelections(wizardSteps,wizardData),
                 totalPrice: customizationPrice(currentItem, wizardData, modalQty)
             });
+            storageRemove(LAST_COMMITTED_ORDER_KEY);
             localStorage.setItem('bigtacCart', JSON.stringify(cart));
             updateCartUI();
             closeAddItemModal();
@@ -1261,6 +1398,7 @@
             const extras = (item.supplements || []).map(option => `${escapeCardText(option.name)}${Number(option.price) ? ` (${optionPrice(option.price)})` : ''}`).join(' · ');
             return `${choices ? `<p><b>${t('cart.choices')}</b> ${choices}</p>` : ''}${extras ? `<p><b>${t('cart.extras')}</b> ${extras}</p>` : ''}`;
         }
+        let renderedCartKey = '';
         window.updateCartUI = () => {
             window.cart = cart;
             const totalQty = cart.reduce((sum, item) => sum + Number(item.qty), 0);
@@ -1268,14 +1406,19 @@
             const totalPrice = cart.reduce((sum, item) => {try{return sum+moneyCents(item.totalPrice);}catch{invalidCartAmount=true;return sum;}}, 0)/100;
             const container = document.getElementById('cartItemsContainer');
             if (!container) return;
-            if (!cart.length) {
-                container.innerHTML = `<div class="empty-state"><i data-feather="shopping-bag" aria-hidden="true"></i><h3>${t('cart.empty_title', 'Votre panier est vide')}</h3><p>${t('cart.empty_desc', 'Ajoutez vos tacos, boissons et desserts pour composer votre repas.')}</p><button type="button" class="primary-button" onclick="closeCart();document.getElementById('menu-unified').scrollIntoView()">${t('cart.discover', 'Découvrir la carte')}</button></div>`;
-            } else {
-                container.innerHTML = cart.map((item, index) => `<article class="cart-item-card">
-                    <div class="cart-item-top"><img src="${escapeCardText(item.imageUrl || 'assets/snack.png')}" alt="" width="68" height="68" onerror="this.onerror=null;this.src='assets/snack.png'"><div><h3>${escapeCardText(item.name)}</h3><strong>${money(item.totalPrice)}</strong></div></div>
-                    <div class="cart-customs">${cartOptionsHTML(item)}</div>
-                    <div class="cart-item-actions"><div class="quantity-control"><button type="button" onclick="updateCartItemQty(${index}, -1)" aria-label="${escapeCardText(t('cart.decrease', '', {name:item.name}))}">−</button><span aria-label="${t('modal.quantity')}">${item.qty}</span><button type="button" onclick="updateCartItemQty(${index}, 1)" aria-label="${escapeCardText(t('cart.increase', '', {name:item.name}))}">+</button></div><button type="button" class="text-button" onclick="removeCartItem(${index})" aria-label="${t('cart.remove', 'Retirer')} ${escapeCardText(item.name)}">${t('cart.remove', 'Retirer')}</button></div>
-                </article>`).join('');
+            const nextCartKey = JSON.stringify([i18n.getLang(), cart]);
+            const cartChanged = nextCartKey !== renderedCartKey;
+            if (cartChanged) {
+                renderedCartKey = nextCartKey;
+                if (!cart.length) {
+                    container.innerHTML = `<div class="empty-state"><i data-feather="shopping-bag" aria-hidden="true"></i><h3>${t('cart.empty_title', 'Votre panier est vide')}</h3><p>${t('cart.empty_desc', 'Ajoutez vos tacos, boissons et desserts pour composer votre repas.')}</p><button type="button" class="primary-button" onclick="closeCart();document.getElementById('menu-unified').scrollIntoView()">${t('cart.discover', 'Découvrir la carte')}</button></div>`;
+                } else {
+                    container.innerHTML = cart.map((item, index) => `<article class="cart-item-card">
+                        <div class="cart-item-top"><img src="${escapeCardText(item.imageUrl || 'assets/snack.png')}" alt="" width="68" height="68" onerror="this.onerror=null;this.src='assets/snack.png'"><div><h3>${escapeCardText(item.name)}</h3><strong>${money(item.totalPrice)}</strong></div></div>
+                        <div class="cart-customs">${cartOptionsHTML(item)}</div>
+                        <div class="cart-item-actions"><div class="quantity-control"><button type="button" onclick="updateCartItemQty(${index}, -1)" aria-label="${escapeCardText(t('cart.decrease', '', {name:item.name}))}">−</button><span aria-label="${t('modal.quantity')}">${item.qty}</span><button type="button" onclick="updateCartItemQty(${index}, 1)" aria-label="${escapeCardText(t('cart.increase', '', {name:item.name}))}">+</button></div><button type="button" class="text-button" onclick="removeCartItem(${index})" aria-label="${t('cart.remove', 'Retirer')} ${escapeCardText(item.name)}">${t('cart.remove', 'Retirer')}</button></div>
+                    </article>`).join('');
+                }
             }
             for (const id of ['navCartCount', 'fabCount', 'tabbarCartCount']) document.getElementById(id).textContent = totalQty;
             for (const id of ['navCartCount', 'tabbarCartCount']) document.getElementById(id).classList.toggle('hidden', !cart.length);
@@ -1289,7 +1432,7 @@
             document.getElementById('cartMenuWarning').textContent=catalogIssue;
             checkoutButton.disabled = !cart.length || !storeAvailable() || !stockReady || !!catalogIssue;
             checkoutButton.textContent = !storeAvailable() ? t('hero.closed_title', 'Le restaurant est fermé') : !stockReady ? (i18n.getLang() === 'ar' ? 'جارٍ التحقق من القائمة…' : i18n.getLang() === 'en' ? 'Checking menu…' : 'Vérification de la carte…') : catalogIssue ? (i18n.getLang() === 'ar' ? 'تحقق من السلة' : i18n.getLang() === 'en' ? 'Check cart' : 'Vérifier le panier') : t('cart.checkout', 'Passer commande');
-            refreshIcons();
+            if (cartChanged) refreshIcons();
         };
         window.updateCartItemQty = (index, change) => {
             const item = cart[index];
@@ -1299,12 +1442,14 @@
             if(!Number.isSafeInteger(unitPrice)){showToast(t('cart.old_quantity'),'error');return;}
             item.qty += change;
             item.totalPrice = unitPrice * item.qty/100;
+            storageRemove(LAST_COMMITTED_ORDER_KEY);
             localStorage.setItem('bigtacCart', JSON.stringify(cart));
             updateCartUI();
         };
         window.removeCartItem = index => {
             const [removed] = cart.splice(index, 1);
             if (!removed) return;
+            storageRemove(LAST_COMMITTED_ORDER_KEY);
             localStorage.setItem('bigtacCart', JSON.stringify(cart));
             updateCartUI();
             showToast(t('cart.removed', '', {name:removed.name}), 'success', { label: t('common.undo'), run: () => {
@@ -1538,47 +1683,106 @@
                 return;
             }
 
-            // STANDARD FIRESTORE ORDER SUBMISSION
+            // STANDARD FIRESTORE ORDER SUBMISSION (deterministic idempotency, never overwrites existing orders)
+            const orderFingerprint = orderPayloadFingerprint(cart, checkoutData);
+            let totalCents = 0;
             try {
-                const shortId = Math.floor(1000 + Math.random() * 9000);
-                const orderData = {
-                    shortId: shortId,
-                    customer: {
-                        name: checkoutData.name,
-                        phone: checkoutData.phone,
+                totalCents = cart.reduce((acc, i) => acc + moneyCents(i.totalPrice), 0);
+                if (checkoutData.type === 'livraison') totalCents += moneyCents(checkoutData.deliveryPrice);
+                total = totalCents / 100;
+            } catch {
+                showToast(t('cart.invalid_amount'), 'error');
+                orderSubmitting = false;
+                if (btn) {
+                    btn.disabled = !storeAvailable()||!orderingAvailable(appConfig,checkoutData.type);
+                    btn.innerHTML = `<span data-i18n="summary.finalize">${t('summary.finalize')}</span>`;
+                }
+                return;
+            }
+
+            let committedId = null;
+            let committedShortId = null;
+            let recoveredExisting = false;
+            try {
+                const outcome = await withOrderSubmitLock(async () => {
+                    const lastCommitted = readJsonStorage(LAST_COMMITTED_ORDER_KEY);
+                    if (lastCommitted && lastCommitted.fingerprint === orderFingerprint && Date.now() - (lastCommitted.ts || 0) < 300000) {
+                        return { id: lastCommitted.id, shortId: lastCommitted.shortId, recovered: true };
+                    }
+                    const latestCartRaw = storageGet('bigtacCart');
+                    let pending = readPendingOrder();
+                    if (pending && pending.fingerprint === orderFingerprint && pending.committed) {
+                        return { id: pending.id, shortId: pending.shortId, recovered: true };
+                    }
+                    if (latestCartRaw === '[]' && pending && pending.fingerprint === orderFingerprint) {
+                        const existingId = storageGet('activeOrderId') || pending.id;
+                        return { id: existingId, shortId: pending.shortId, recovered: true };
+                    }
+                    if (!pending || pending.fingerprint !== orderFingerprint) {
+                        pending = { id: generateOrderDocId(), shortId: generateShortId(6), fingerprint: orderFingerprint, attempted: false, committed: false, ts: Date.now() };
+                        savePendingOrder(pending);
+                    }
+                    const orderRef = doc(db, 'orders', pending.id);
+                    // On any retry (lost ACK, reload mid-submit, storage error, or non-locked race), check before writing so we NEVER overwrite an existing order.
+                    if (pending.attempted) {
+                        const existing = await getDoc(orderRef);
+                        if (existing.exists()) {
+                            const rec = { id: pending.id, shortId: existing.data()?.shortId || pending.shortId, fingerprint: orderFingerprint, attempted: true, committed: true, ts: Date.now() };
+                            savePendingOrder(rec);
+                            storageSet(LAST_COMMITTED_ORDER_KEY, JSON.stringify({ id: rec.id, shortId: rec.shortId, fingerprint: orderFingerprint, ts: rec.ts }));
+                            storageSet('activeOrderId', rec.id);
+                            storageSet('bigtacCart', '[]');
+                            return { id: rec.id, shortId: rec.shortId, recovered: true };
+                        }
+                    }
+                    const orderData = {
+                        shortId: pending.shortId,
+                        idempotencyKey: pending.id,
+                        customer: {
+                            name: checkoutData.name,
+                            phone: checkoutData.phone,
+                            address: checkoutData.address || "",
+                            note: checkoutData.note || ""
+                        },
                         address: checkoutData.address || "",
-                        note: checkoutData.note || ""
-                    },
-                    address: checkoutData.address || "",
-                    tableNumber: checkoutData.tableNumber || "",
-                    table: checkoutData.tableNumber || "",
-                    items: cart.map(item => ({
-                        name: item.name,
-                        qty: item.qty,
-                        price: item.totalPrice,
-                        imageUrl: item.imageUrl || "",
-                        options: [
-                            ...(item.selectedOptions || []).map(o => o.name),
-                            ...(item.supplements || []).map(s => s.name)
-                        ]
-                    })),
-                    total: total,
-                    type: checkoutData.type,
-                    location: checkoutData.location,
-                    status: 'pending',
-                    createdAt: serverTimestamp()
-                };
-
-                const docRef = await addDoc(collection(db, 'orders'), orderData);
-                localStorage.setItem('activeOrderId', docRef.id);
-                initOrderTracker();
-
-                cart = [];
-                localStorage.setItem('bigtacCart', '[]');
-                updateCartUI();
-                closeModalAnimation('summaryModal');
-
-                showToast(t('order.sent', '', {id:shortId}), 'success');
+                        tableNumber: checkoutData.tableNumber || "",
+                        table: checkoutData.tableNumber || "",
+                        items: cart.map(item => ({
+                            name: item.name,
+                            qty: item.qty,
+                            price: item.totalPrice,
+                            options: [
+                                ...(item.selectedOptions || []).map(o => o.name),
+                                ...(item.supplements || []).map(s => s.name)
+                            ]
+                        })),
+                        total: total,
+                        type: checkoutData.type,
+                        location: checkoutData.location,
+                        status: 'pending',
+                        createdAt: serverTimestamp()
+                    };
+                    pending = { ...pending, attempted: true, ts: Date.now() };
+                    savePendingOrder(pending);
+                    let recovered = false;
+                    try {
+                        await setDoc(orderRef, orderData);
+                    } catch (writeErr) {
+                        if (writeErr?.code === 'already-exists') recovered = true;
+                        else throw writeErr;
+                    }
+                    // Persist completion atomically inside the lock (swallowing storage errors so commit is never reported as failed).
+                    const ts = Date.now();
+                    savePendingOrder({ id: pending.id, shortId: pending.shortId, fingerprint: orderFingerprint, attempted: true, committed: true, ts });
+                    storageSet(LAST_COMMITTED_ORDER_KEY, JSON.stringify({ id: pending.id, shortId: pending.shortId, fingerprint: orderFingerprint, ts }));
+                    storageSet('activeOrderId', pending.id);
+                    storageSet('bigtacCart', '[]');
+                    storageRemove(PENDING_ORDER_KEY);
+                    return { id: pending.id, shortId: pending.shortId, recovered };
+                });
+                committedId = outcome.id;
+                committedShortId = outcome.shortId;
+                recoveredExisting = outcome.recovered;
             } catch (error) {
                 console.error("Order error:", error);
                 const submissionError = document.getElementById('orderSubmissionError');
@@ -1593,21 +1797,38 @@
                     btn.innerHTML = `<span data-i18n="summary.finalize">${t('summary.finalize')}</span>`;
                 }
             }
+
+            // Post-commit UI cleanup runs outside submission try/catch so storage errors never cause fake failure + duplicate retries.
+            if (committedId) {
+                storageSet('activeOrderId', committedId);
+                cart = [];
+                storageSet('bigtacCart', '[]');
+                storageRemove(PENDING_ORDER_KEY);
+                pendingOrderMem = null;
+                updateCartUI();
+                closeModalAnimation('summaryModal');
+                initOrderTracker(committedId);
+                showToast(recoveredExisting
+                    ? uiText('Commande #{id} déjà enregistrée !', { id: committedShortId })
+                    : t('order.sent', '', { id: committedShortId }), 'success');
+            }
         };
 
         let trackerLastStatus = null;
-        function initOrderTracker() {
-            const activeId = localStorage.getItem('activeOrderId');
+        function initOrderTracker(explicitId = null) {
+            const activeId = explicitId || storageGet('activeOrderId');
             if (!activeId) return;
-            if (activeOrderUnsubscribe) activeOrderUnsubscribe();
+            if (activeOrderUnsubscribe) { activeOrderUnsubscribe(); activeOrderUnsubscribe = null; }
             const tracker = document.getElementById('orderTracker');
             const status = document.getElementById('trackerStatus');
             const icon = document.getElementById('trackerIcon');
             const bar = document.getElementById('trackerBar');
-            activeOrderUnsubscribe = onSnapshot(doc(db, 'orders', activeId), {
+            let unsub = null;
+            unsub = onSnapshot(doc(db, 'orders', activeId), {
                 next: snapshot => {
                     if (!snapshot.exists()) {
-                        localStorage.removeItem('activeOrderId');
+                        if (unsub) { unsub(); if (activeOrderUnsubscribe === unsub) activeOrderUnsubscribe = null; }
+                        storageRemove('activeOrderId');
                         tracker.classList.add('hidden');
                         document.body.classList.remove('has-tracker');
                         trackerLastStatus = null;
@@ -1641,6 +1862,9 @@
                         else if (data.status === 'en_livraison') triggerSafeNotification(brand, isPickup ? t('tracker.pickup') : t('tracker.delivery'));
                         else if (data.status === 'ready' || data.status === 'delivered') triggerSafeNotification(brand, t('tracker.delivered'));
                     }
+                    if (!snapshot.metadata?.fromCache && (data.status === 'delivered' || data.status === 'rejected')) {
+                        if (unsub) { unsub(); if (activeOrderUnsubscribe === unsub) activeOrderUnsubscribe = null; }
+                    }
                 },
                 error: error => {
                     console.error('Tracker listener error:', error);
@@ -1650,6 +1874,7 @@
                     document.getElementById('trackerRetry').classList.remove('hidden');
                 }
             });
+            activeOrderUnsubscribe = unsub;
         }
         window.retryOrderTracker = () => initOrderTracker();
         window.closeTracker = () => {

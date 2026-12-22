@@ -174,6 +174,20 @@ export function createMenuService(session) {
         },
         async bulk(rows,patch,{remove=false}={}) {
             if(!rows.length||rows.length>MENU_LIMIT)throw new MenuError('Sélectionnez entre 1 et 300 produits.');
+            const flagOnly=!remove && Object.keys(patch).length>0 && Object.keys(patch).every(key=>key==='isAvailable'||key==='isVisible');
+            if(flagOnly) {
+                const actor=session();
+                if(!actor||!['admin','manager'].includes(profileRole(actor))||auth.currentUser?.uid!==actor.uid)throw new MenuError('Votre compte ne peut pas modifier la carte.');
+                if(!navigator.onLine)throw new MenuError('Hors connexion. Reconnectez-vous avant d’enregistrer.');
+                // Pure stock/visibility toggles skip settings/menuState to avoid the single-document write hot-spot during rush hour.
+                return runTransaction(db,async tx=>{
+                    const membership=await tx.get(ref('users',actor.uid)),live=session();
+                    if(!membership.exists()||!['admin','manager'].includes(profileRole(membership.data()))||!live||live.uid!==actor.uid||live.epoch!==actor.epoch||live.role!==actor.role)throw new MenuError('Votre accès a changé. Reconnectez-vous.');
+                    const snapshots=await Promise.all(rows.map(row=>tx.get(ref('menuItems',row.id))));
+                    rows.forEach((row,index)=>unchanged(snapshots[index],row));
+                    rows.forEach(row=>tx.update(ref('menuItems',row.id),patch));
+                });
+            }
             return transact(async (tx,state)=>{
                 const snapshots=await Promise.all(rows.map(row=>tx.get(ref('menuItems',row.id))));
                 rows.forEach((row,index)=>unchanged(snapshots[index],row));

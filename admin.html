@@ -13,7 +13,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/feather-icons"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -668,8 +667,12 @@
                 if (!cached) applyAdminPalette(document, config);
                 settingsEditor.update(config,cached); storefrontEditor.update(config,cached); shell.restaurant(config,cached); orderWorkspace.settingsChanged();
                 if (authorized('overview')) {
-                    if (overviewStarted) overview.update(config);
-                    else { overview.start(config); overviewStarted=true; }
+                    if (currentView === 'overview') {
+                        if (overviewStarted) overview.visible(config);
+                        else { overview.start(config); overviewStarted=true; }
+                    } else {
+                        overview.update(config);
+                    }
                 }
             };
             inputs.forEach(input=>input.disabled=true);
@@ -702,14 +705,26 @@
                 saving=true;inputs.forEach(control=>control.disabled=true); setUiText(feedback, 'Enregistrement…');
                 try {
                     await operationsService(orderActor).settings({[field]:checked},{...settingsData,id:'config'});
-                    // Preserve existing closure behavior, with its consequence confirmed above.
+                    // Preserve existing closure behavior, bounded batches with small concurrency.
                     if (field==='isOpen' && !checked) {
-                        const pending=await getDocs(query(collection(db,'orders'),where('status','==','pending')));
-                        if (!authorized('settings') || version!==workVersion) return;
                         const actor=orderActor();
-                        for(const order of pending.docs) {
-                            try { await commitOrderTransition({id:order.id,next:'rejected',expected:'pending',session:actor,currentSession:orderActor}); }
-                            catch(error){if(!['conflict','missing'].includes(error.code))throw error;}
+                        const runPool = async (docs, worker, size = 5) => {
+                            let idx = 0;
+                            const next = async () => {
+                                while (idx < docs.length) {
+                                    const order = docs[idx++];
+                                    try { await worker(order); }
+                                    catch(error){ if(!['conflict','missing'].includes(error.code)) throw error; }
+                                }
+                            };
+                            await Promise.all(Array.from({length: Math.min(size, docs.length)}, next));
+                        };
+                        for (let round = 0; round < 5; round++) {
+                            const pending=await getDocs(query(collection(db,'orders'),where('status','==','pending'),limit(200)));
+                            if (!authorized('settings') || version!==workVersion) return;
+                            if (!pending.docs.length) break;
+                            await runPool(pending.docs, order => commitOrderTransition({id:order.id,next:'rejected',expected:'pending',session:actor,currentSession:orderActor}), 5);
+                            if (pending.docs.length < 200) break;
                         }
                     }
                     if (version!==workVersion) return;
@@ -734,7 +749,8 @@
             if(viewId!=='promotions')promotionsWorkspace.stop();
             currentView=viewId; shell.route(viewId, replaceRoute);
             if (viewId!=='orders') orderWorkspace.stop();
-            if (viewId==='overview') overview.visible();
+            if (viewId!=='overview') overview.pause();
+            if (viewId==='overview') { overviewStarted=true; overview.visible(settingsData._unavailable?undefined:settingsData); }
             if (viewId==='orders') orderWorkspace.start();
             if (viewId==='menu') await menuWorkspace.start();
             if (viewId==='promotions') await loadPromotions();
@@ -862,7 +878,8 @@
             const q = query(
                 collection(db, 'orders'),
                 where('deliveryGuyId', '==', currentUser.uid),
-                where('status', '==', 'en_livraison')
+                where('status', '==', 'en_livraison'),
+                limit(50)
             );
 
             const container=document.getElementById('my-deliveries-list');

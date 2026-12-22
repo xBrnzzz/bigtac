@@ -45,7 +45,11 @@ function targets(image) {
         .filter((node, index, list) => node && list.indexOf(node) === index);
 }
 
-function mark(image) {
+const IGNORED_CONTAINERS = '#view-orders, #order-detail, #order-print-receipt';
+const EAGER_IDS = new Set(['hero-photo', 'modalItemImage']);
+const observed = new WeakSet();
+
+function markNow(image) {
     const attribute = image.getAttribute('src');
     if (!attribute) return;
     const src = new URL(attribute, image.ownerDocument.baseURI).href;
@@ -57,8 +61,39 @@ function mark(image) {
     });
 }
 
+function shouldDefer(image) {
+    if (EAGER_IDS.has(image.id) || image.loading !== 'lazy') return false;
+    if (image.ownerDocument.documentElement.hasAttribute('data-storefront-loading')) return true;
+    if (image.complete && image.naturalWidth > 0) return false;
+    const rect = image.getBoundingClientRect();
+    const viewH = image.ownerDocument.defaultView?.innerHeight || 0;
+    return (rect.width === 0 && rect.height === 0) || (viewH > 0 && rect.top > viewH + 200);
+}
+
 export function watchDishImages(doc = document) {
     let queued = false;
+    const win = doc.defaultView;
+    const io = win && typeof win.IntersectionObserver === 'function'
+        ? new win.IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                io.unobserve(entry.target);
+                markNow(entry.target);
+            }
+        }, { rootMargin: '200px 0px' })
+        : null;
+    const mark = image => {
+        if (image.closest?.(IGNORED_CONTAINERS)) return;
+        const attribute = image.getAttribute('src');
+        if (!attribute) return;
+        const src = new URL(attribute, image.ownerDocument.baseURI).href;
+        if (image.dataset.cutoutFor === src) return;
+        if (io && shouldDefer(image) && !OPAQUE.test(src)) {
+            if (!observed.has(image)) { observed.add(image); io.observe(image); }
+            return;
+        }
+        markNow(image);
+    };
     const scan = () => {
         queued = false;
         doc.querySelectorAll(SELECTOR).forEach(mark);
@@ -69,7 +104,13 @@ export function watchDishImages(doc = document) {
         // The caller's frame schedules the scan: a sandboxed preview document cannot run its own callbacks.
         requestAnimationFrame(scan);
     };
-    new MutationObserver(schedule).observe(doc.body || doc.documentElement, {
+    new MutationObserver(records => {
+        const relevant = records.some(record => {
+            const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+            return !target?.closest?.(IGNORED_CONTAINERS);
+        });
+        if (relevant) schedule();
+    }).observe(doc.body || doc.documentElement, {
         subtree: true, childList: true, attributes: true, attributeFilter: ['src']
     });
     scan();

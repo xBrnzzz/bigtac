@@ -64,10 +64,11 @@ export function transitionIssue(profile, order, next, expected) {
     const transitions={pending:['confirmed','rejected'],confirmed:['en_livraison'],en_livraison:['delivered']};
     return transitions[order.status]?.includes(next) ? null : 'transition';
 }
+const MAD_FORMATTER = new Intl.NumberFormat('fr-MA',{style:'currency',currency:'MAD',minimumFractionDigits:2});
 export function orderAmount(value) {
     if((typeof value!=='number' && typeof value!=='string') || value==='') return 'Non renseigné';
     const number=Number(value);
-    return Number.isFinite(number) && number>=0 ? new Intl.NumberFormat('fr-MA',{style:'currency',currency:'MAD',minimumFractionDigits:2}).format(number).replace(/[\u00a0\u202f]/g,' ') : 'Non renseigné';
+    return Number.isFinite(number) && number>=0 ? MAD_FORMATTER.format(number).replace(/[\u00a0\u202f]/g,' ') : 'Non renseigné';
 }
 export function recordedItems(order) {
     return (Array.isArray(order.items) ? order.items : []).filter(item=>item && typeof item==='object').map(item=>({

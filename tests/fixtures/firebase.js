@@ -24,28 +24,45 @@ if (new URLSearchParams(location.search).has('cutouts')) {
  items.push({...base,id:'pizza',name:'Pizza 4 saisons',category:'Pizzas',price:45,description:'Jambon, champignons, artichauts et olives.',imageUrl:'/fixture-images/pizza-quattro-stagioni.png',isPopular:true});
  categories.splice(3,0,'Pizzas');
 }
-const categoryRows=categories.map((name,i)=>({id:'cat'+i,name,order:i}));
+const categoryRows=categories.map((name,i)=>({id:'cat'+i,name,order:i,isVisible:true}));
 const catalogListeners=new Set();
-window.__fixture={orders:[],failMenu:scenario==='error',failSubmission:scenario==='submit-error',failTracking:scenario==='tracker-error',state:'pending',tracker:null,setStatus(status){this.state=status;this.tracker?.({exists:()=>true,data:()=>({shortId:1234,status,type:'livraison'})});}};
+const ordersById=new Map();
+window.__fixture={orders:[],ordersById,failMenu:scenario==='error',failSubmission:scenario==='submit-error',failTracking:scenario==='tracker-error',state:'pending',tracker:null,setStatus(status){this.state=status;this.tracker?.({exists:()=>true,data:()=>({shortId:'K7M9P2',status,type:'livraison'})});}};
 Object.assign(window.__fixture,{settings:{isOpen:scenario!=='closed',whatsappMode:scenario==='whatsapp',...(new URLSearchParams(location.search).get('theme')?{storefront:{theme:new URLSearchParams(location.search).get('theme')}}:{})},promotions,settingsListeners:new Set(),emitSettings(){for(const cb of this.settingsListeners)cb({exists:()=>true,data:()=>this.settings});},menuItems:items,categories:categoryRows,catalogListeners,emitCatalog(){for(const listener of catalogListeners)getDocs(listener.ref).then(listener.next,listener.error);}});
-export const collection=(_,name)=>name;
+export const collection=(_,name)=>({name,filters:[]});
 export const doc=(_,name,id)=>({name,id});
-export const query=x=>x;
+export const where=(field,op,value)=>({field,op,value});
+export const query=(ref,...filters)=>({...ref,filters:[...(ref.filters||[]),...filters.filter(Boolean)]});
 export const orderBy=()=>null;
 export const serverTimestamp=()=>new Date();
-export const getDocs=async name=>{
+const applyFilters=(rows,ref)=>{
+ let out=[...rows];
+ for(const f of ref?.filters||[])if(f?.field)out=out.filter(r=>f.op==='=='?r[f.field]===f.value:true);
+ return out;
+};
+export const getDocs=async ref=>{
+ const name=typeof ref==='string'?ref:ref?.name;
  await new Promise(r=>setTimeout(r,scenario==='loading'?1800:80));
  if(window.__fixture.failMenu&&name==='menuItems')throw new Error('Mock network failure');
- const rows=scenario==='empty'?[]:name==='menuItems'?items:name==='categories'?categoryRows:promotions;
+ const baseRows=scenario==='empty'?[]:name==='menuItems'?items:name==='categories'?categoryRows:promotions;
+ const rows=typeof ref==='string'?baseRows:applyFilters(baseRows,ref);
  return {docs:rows.map(x=>({id:x.id,data:()=>x})),forEach:fn=>rows.forEach(x=>fn({id:x.id,data:()=>x})),empty:!rows.length};
+};
+export const getDoc=async ref=>{
+ if(ref?.name==='orders'){
+  const row=window.__fixture.ordersById.get(ref.id);
+  return {id:ref.id,exists:()=>Boolean(row),data:()=>row};
+ }
+ return {id:ref?.id,exists:()=>false,data:()=>undefined};
 };
 export const onSnapshot=(ref,callback,error,extraError)=>{
  if(typeof callback!=='function'&&!callback?.next){callback=error;error=extraError;}
- if(typeof ref==='string'&&['menuItems','categories','promotions'].includes(ref)) {
+ const refName=typeof ref==='string'?ref:ref?.name;
+ if(['menuItems','categories','promotions'].includes(refName)) {
    const listener={ref,next:callback,error};catalogListeners.add(listener);getDocs(ref).then(value=>{if(catalogListeners.has(listener))callback(value);},error);
    return ()=>catalogListeners.delete(listener);
  }
- if(ref.name==='settings'){
+ if(refName==='settings'){
    if (scenario === 'settings-error') {
      queueMicrotask(() => error?.(new Error('Fixture settings unavailable')));
      return () => {};
@@ -56,15 +73,29 @@ export const onSnapshot=(ref,callback,error,extraError)=>{
    } else callback({exists:()=>true,data:()=>window.__fixture.settings});
    return ()=>window.__fixture.settingsListeners.delete(callback);
  }
- else if(ref.name==='orders'){
+ else if(refName==='orders'){
    const next=typeof callback==='function'?callback:callback.next;
    window.__fixture.tracker=next;
    if(window.__fixture.failTracking) callback.error?.(new Error('Mock tracker failure'));
-   else next({exists:()=>true,data:()=>({shortId:1234,status:window.__fixture.state,type:'livraison'})});
+   else next({exists:()=>true,data:()=>({shortId:'K7M9P2',status:window.__fixture.state,type:'livraison'})});
  }
  return ()=>{};
 };
 export const addDoc=async (_,order)=>{
  if(window.__fixture.failSubmission)throw new Error('Mock submission failure');
- window.__fixture.orders.push(order);return{id:'fixture-order'};
+ const id=`fixture-order-${window.__fixture.orders.length}`;
+ const stored={...order,id};
+ window.__fixture.orders.push(stored);
+ window.__fixture.ordersById.set(id,stored);
+ return{id};
+};
+export const setDoc=async (ref,order)=>{
+ if(window.__fixture.failSubmission)throw new Error('Mock submission failure');
+ if(ref?.name==='orders'){
+  const stored={...order,id:ref.id};
+  const existingIdx=window.__fixture.orders.findIndex(o=>o.id===ref.id);
+  if(existingIdx>=0)window.__fixture.orders[existingIdx]=stored;
+  else window.__fixture.orders.push(stored);
+  window.__fixture.ordersById.set(ref.id,stored);
+ }
 };
