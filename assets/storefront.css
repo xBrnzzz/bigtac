@@ -2656,8 +2656,11 @@ body.is-table {
 #cartFeeNotice[hidden]+.primary-button {
     margin-top:12px
 }
-/* Up to 380px the filled cart (icon beside badge) pushed the page 12px wider than the phone. */
-@media(max-width:380px) {
+/* On phones the filled cart (icon beside badge) pushed the page wider than the screen, most of all in Arabic. */
+@media(max-width:400px) {
+    .store-actions {
+        gap:4px
+    }
     .header-cart {
         position:relative;
         flex:none;

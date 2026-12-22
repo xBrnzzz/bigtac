@@ -52,6 +52,14 @@ try {
     check(await other.locator('#summaryModal').isVisible() && await other.locator('#summaryType').innerText() === 'À emporter', 'The chosen service is kept');
     await other.context().close();
 
+    // Arabic has the widest header: with a filled cart it must still fit every phone.
+    for (const width of [320, 360, 375, 390]) {
+        const arabic = await visit('', width);
+        await arabic.evaluate(() => { closeCart(); setAppLanguage('ar'); });
+        check(await arabic.evaluate(() => innerWidth) === width, `${width}: the Arabic page fits with a filled cart`);
+        await arabic.context().close();
+    }
+
     // The announced delivery fee is the one charged.
     const delivery = await visit('');
     await delivery.evaluate(() => { __fixture.settings = { ...__fixture.settings, deliveryPrice: 12, preparationTimeMinutes: 25 }; __fixture.emitSettings(); });
