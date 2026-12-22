@@ -16,7 +16,7 @@ The earlier prototype/concept name **Yallahnaklou** appeared in the Gemini hando
 
 ## 2. Technical reality (public repo inspection, 2026-10-25)
 
-The repo currently contains `index.html`, `admin.html`, `CC.html`, `firebase-config.js`, `assets/`, `package.json`, `test-app.js`, and `test-server.js`. The customer page and admin page contain extensive inline markup, styling and vanilla JS, using Tailwind from CDN. `firebase-config.js` imports Firebase Auth, Firestore and Messaging. `package.json` declares Playwright. **Do not assume a React/Next.js architecture.** Inspect the code, test suite, Firestore rules, deployment settings and dependencies before proposing architectural changes.
+The repo currently contains `index.html`, `admin.html`, `firebase-config.js`, `assets/`, `package.json`, `test-app.js`, and `test-server.js`. The customer page and admin page contain extensive inline markup, styling and vanilla JS, using Tailwind from CDN. `firebase-config.js` imports Firebase Auth, Firestore and Messaging. `package.json` declares Playwright. **Do not assume a React/Next.js architecture.** Inspect the code, test suite, Firestore rules, deployment settings and dependencies before proposing architectural changes.
 
 Intended/partially implemented operational areas (confirm exact behavior in current code):
 - Customer menu and ordering with delivery, takeaway, and dine-in flows; product modifiers/supplements and checkout.
