@@ -15,7 +15,7 @@
 .discovery-row .section-heading h2 {
     max-width: none;
     margin: 0;
-    font-size: clamp(34px, 5vw, 70px);
+    font-size: clamp(30px, 3.6vw, 50px);
     line-height: 1;
     letter-spacing: -.025em;
 }
@@ -45,7 +45,7 @@
     scrollbar-width: none;
 }
 .discovery-row .featured-grid:has(> .product-card:only-child) {
-    grid-auto-columns: min(100%, 460px);
+    grid-auto-columns: 100%;
 }
 .discovery-row .featured-grid::-webkit-scrollbar { display: none; }
 .discovery-row .featured-grid.is-dragging { scroll-snap-type: none; }
@@ -186,4 +186,23 @@
 @media (max-width: 630px) {
     #popularGrid .product-card { padding: 12px 0; }
     #popularGrid .product-card__choose { padding: 8px 10px; gap: 5px; }
+}
+/* One offer alone fills the row: the ticket turns on its side, picture last. */
+@media (min-width: 700px) {
+    #promotionsGrid .product-card:only-child {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    #promotionsGrid .product-card:only-child .product-card__media {
+        grid-column: auto;
+        grid-row: auto;
+        aspect-ratio: auto;
+        min-height: clamp(220px, 24vw, 340px);
+    }
+    #promotionsGrid .product-card:only-child .product-card__body {
+        border-top: 0;
+        border-inline-end: 2px dashed #c79c77;
+    }
+    #promotionsGrid .product-card:only-child .product-card__body::before { inset-inline: auto -9px; top: -8px; }
+    #promotionsGrid .product-card:only-child .product-card__body::after { inset-inline: auto -9px; top: auto; bottom: -8px; }
 }

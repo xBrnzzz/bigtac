@@ -698,7 +698,7 @@ strong {
 }
 .store-menu-heading h2 {
     font-family:var(--app-heading);
-    font-size:38px;
+    font-size:clamp(42px,5.4vw,76px);
     font-weight:800;
     line-height:1.05;
     text-transform:uppercase;
@@ -768,12 +768,12 @@ strong {
     font-weight:600;
     white-space:nowrap
 }
-.filter-btn-pill.active {
+.filter-btn-pill[aria-current="true"] {
     color:var(--app-on-accent);
     background:var(--app-accent);
     border-color:var(--app-accent)
 }
-.filter-btn-pill:not(.active):hover {
+.filter-btn-pill:not([aria-current]):hover {
     background:var(--app-tint);
     color:var(--app-tint-ink)
 }
@@ -1902,9 +1902,6 @@ body.has-tracker {
     .store-menu-heading {
         margin:0 0 8px
     }
-    .store-menu-heading h2 {
-        font-size:32px
-    }
     .store-menu-heading p {
         font-size:14px
     }
@@ -2655,6 +2652,105 @@ body.is-table {
 }
 #cartFeeNotice[hidden]+.primary-button {
     margin-top:12px
+}
+/* One dish alone in its category takes the whole row instead of leaving a hole beside it. */
+.store-product-grid>.product-card:only-child {
+    grid-column:1/-1
+}
+/* Returning customers: last order, remembered details, and drinks or fries offered in the cart. */
+.reorder-bar {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px 24px;
+    margin-block:20px;
+    padding:16px;
+    border:1px solid var(--app-line);
+    border-radius:var(--app-control-radius);
+    background:var(--app-surface);
+    color:var(--app-ink)
+}
+.reorder-bar[hidden] {
+    display:none
+}
+.reorder-bar>div {
+    flex:1 1 220px;
+    min-width:0
+}
+.reorder-bar h2 {
+    font-size:16px;
+    font-weight:700
+}
+.reorder-bar p {
+    margin-top:2px;
+    color:var(--app-muted);
+    font-size:14px;
+    line-height:1.45;
+    overflow-wrap:anywhere
+}
+.reorder-bar strong {
+    color:var(--app-ink);
+    white-space:nowrap
+}
+.saved-details {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:0 12px
+}
+.saved-details[hidden],#btnForgetDetails[hidden] {
+    display:none
+}
+.saved-details .text-button {
+    padding-inline:0;
+    font-size:14px
+}
+.cart-extras h3 {
+    margin-bottom:4px;
+    font-size:15px;
+    font-weight:700
+}
+.cart-extra {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding-block:8px;
+    border-top:1px solid var(--app-line);
+    font-size:15px
+}
+.cart-extras h3+.cart-extra {
+    border-top:0
+}
+.cart-extra img {
+    width:48px;
+    height:48px;
+    flex:none;
+    border-radius:10px;
+    object-fit:cover
+}
+.cart-extra span {
+    flex:1;
+    min-width:0;
+    overflow-wrap:anywhere
+}
+.cart-extra strong {
+    white-space:nowrap
+}
+.cart-extra button {
+    display:grid;
+    place-items:center;
+    flex:none;
+    width:44px;
+    height:44px;
+    border:1px solid var(--app-line);
+    border-radius:50%;
+    background:var(--app-surface);
+    color:var(--app-ink)
+}
+.cart-extra button:hover {
+    border-color:var(--app-accent)
 }
 /* On phones the filled cart (icon beside badge) pushed the page wider than the screen, most of all in Arabic. */
 @media(max-width:400px) {

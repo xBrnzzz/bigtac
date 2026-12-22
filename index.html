@@ -137,6 +137,13 @@
                         <span data-i18n="hero.closed_desc">Vous pouvez parcourir la carte. Les commandes reprendront à l’ouverture.</span>
                     </p>
                 </div>
+                <section id="reorderBar" class="reorder-bar" aria-labelledby="reorderTitle" hidden>
+                    <div>
+                        <h2 id="reorderTitle" data-ui-copy="Votre dernière commande">Votre dernière commande</h2>
+                        <p><bdi id="reorderItems"></bdi> · <strong id="reorderTotal"></strong></p>
+                    </div>
+                    <button type="button" class="primary-button" onclick="orderAgain()" data-ui-copy="Commander à nouveau">Commander à nouveau</button>
+                </section>
                 <p id="carouselHelp" class="sr-only" data-i18n="discovery.help">Utilisez les flèches gauche et droite pour parcourir les plats.</p>
                 <div class="discovery-row">
                     <section id="promotions" class="menu-feature menu-feature--offers hidden" aria-labelledby="promotions-title" data-carousel>
@@ -409,6 +416,10 @@
                             <textarea id="customerNote" name="note" rows="3" placeholder="Sans oignon, adresse précise, sonnette…" data-i18n-placeholder="checkout.note_placeholder"></textarea>
                             <p class="help-text" data-i18n="checkout.note_allergy">Pour une allergie, contactez aussi le restaurant.</p>
                         </div>
+                        <div class="saved-details" data-hide-at-table>
+                            <p class="help-text" data-ui-copy="Vos coordonnées restent sur cet appareil pour la prochaine fois.">Vos coordonnées restent sur cet appareil pour la prochaine fois.</p>
+                            <button type="button" id="btnForgetDetails" class="text-button" onclick="forgetDetails()" data-ui-copy="Effacer mes informations" hidden>Effacer mes informations</button>
+                        </div>
                     </div>
                     <footer class="sheet-footer">
                         <button class="primary-button full-width" type="submit">
@@ -648,6 +659,8 @@
         import { buildCustomizationSteps, choiceRules, selectionIssue, customizationPrice, cartSelections, cartChoiceSelections, optionSnapshot, moneyCents } from './assets/customization.js';
         import {promotionState,orderingAvailable,safeURL,compareOfferOrder} from './assets/operations-model.js';
         import { setupCarousel } from './assets/carousels.js';
+        import { cartExtras, countKind, priceVaries } from './assets/cart-extras.js';
+        import { savedCustomer, saveCustomer, lastCart, saveLastCart, forgetCustomer } from './assets/returning-customer.js';
         import { watchDishImages } from './assets/dish-images.js';
         watchDishImages(document);
         import { i18n, t, setUiText, uiText } from './assets/i18n.js';
@@ -978,12 +991,12 @@
             allCategories=categoryRows.filter(row=>row.isVisible!==false).map(row=>row.name);
             categoryImages=Object.fromEntries(categoryRows.map(row=>[row.name,row.image||'']));
             const controls=document.getElementById('categoryFilters');
-            const nextCatKey=JSON.stringify(allCategories);
+            const filledCategories=allCategories.filter(name=>allItems.some(item=>item.category===name));
+            const nextCatKey=JSON.stringify(filledCategories);
             if(nextCatKey!==renderedCategoryKey){
                 renderedCategoryKey=nextCatKey;
-                controls.innerHTML=allCategories.map(name=>`<button type="button" onclick="filterSection(decodeURIComponent('${encodeURIComponent(name).replace(/'/g,'%27')}'))" class="filter-btn-pill" data-cat="${escapeCardText(name)}" aria-pressed="false">${escapeCardText(name)}</button>`).join('');
+                controls.innerHTML=filledCategories.map(name=>`<button type="button" onclick="goToCategory(decodeURIComponent('${encodeURIComponent(name).replace(/'/g,'%27')}'))" class="filter-btn-pill" data-cat="${escapeCardText(name)}">${escapeCardText(name)}</button>`).join('');
             }
-            if(!allCategories.includes(activeCategory))activeCategory=null;
             renderMenuSections(allItems);renderPopular(allItems);applyMenuFilters();
             document.getElementById('menuContent').setAttribute('aria-busy','false');
             if(currentItem&&!currentItem.isPromo&&!document.getElementById('addItemModal').classList.contains('hidden')) {
@@ -1061,7 +1074,7 @@
 
         // --- RENDER MENU SECTIONS (incremental per-card patch) ---
         function itemCardFingerprint(item, variant = 'menu') {
-            return JSON.stringify([i18n.getLang(), variant, item.name, item.price, item.description || '', item.imageUrl || '', categoryImages[item.category] || '', menuAvailable(item), item.isPromo === true, item.category || '']);
+            return JSON.stringify([i18n.getLang(), variant, item.name, item.price, item.description || '', item.imageUrl || '', categoryImages[item.category] || '', menuAvailable(item), item.isPromo === true, item.category || '', priceVaries(item)]);
         }
         function parseCardElement(html) {
             const tpl = document.createElement('template');
@@ -1113,7 +1126,11 @@
 
             sectionsToRender.forEach(([catName, catItems], sIndex) => {
                 let section = existingSections.get(catName);
-                const countLabel = `${catItems.length} ${catItems.length === 1 ? (lang === 'ar' ? 'طبق' : lang === 'en' ? 'item' : 'plat') : (lang === 'ar' ? 'أطباق' : lang === 'en' ? 'items' : 'plats')}`;
+                const countLabel = uiText({
+                    dish: catItems.length === 1 ? '{count} plat' : '{count} plats',
+                    drink: catItems.length === 1 ? '{count} boisson' : '{count} boissons',
+                    item: catItems.length === 1 ? '{count} article' : '{count} articles'
+                }[countKind(catItems)], {count: catItems.length});
                 if (!section) {
                     section = document.createElement('section');
                     section.className = 'section-block';
@@ -1172,9 +1189,9 @@
                         ${item.isPromo && !featured ? `<span class="product-badge">${t('badge.offer', 'Offre')}</span>` : ''}
                         ${variant === 'popular' && item.category ? `<p class="featured-category">${escapeCardText(item.category)}</p>` : ''}
                         <${heading}>${name}</${heading}>
-                        ${!featured || item.description ? `<p class="product-card__description">${escapeCardText(item.description || t('modal.prepared'))}</p>` : ''}
+                        ${item.description ? `<p class="product-card__description">${escapeCardText(item.description)}</p>` : ''}
                         <div class="product-card__footer">
-                            <div class="product-card__price"><small>${t('modal.from_price', 'À partir de')}</small><strong>${money(item.price)}</strong></div>
+                            <div class="product-card__price">${priceVaries(item) ? `<small>${t('modal.from_price', 'À partir de')}</small>` : ''}<strong>${money(item.price)}</strong></div>
                             <button type="button" class="product-card__choose" ${menuAvailable(item)?'':'disabled'} onclick="openItemModal(decodeURIComponent('${itemId}'), ${item.isPromo === true})" aria-label="${chooseText} ${name}">
                                 <span>${chooseText}</span>${PLUS_ICON_SVG}
                             </button>
@@ -1214,7 +1231,6 @@
             document.getElementById('popular').classList.toggle('hidden', !popular);
         }
 
-        let activeCategory = null;
         const searchInput = document.getElementById('menuSearch');
         const clearBtn = document.getElementById('clearSearchBtn');
         const searchable = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -1224,32 +1240,51 @@
             document.querySelectorAll('#menuContent .section-block').forEach(section => {
                 let sectionCount = 0;
                 section.querySelectorAll('.product-card').forEach(card => {
-                    const matches = (!term || searchable(card.textContent).includes(term)) && (activeCategory === null || section.id === `section-${activeCategory}`);
+                    const matches = !term || searchable(card.textContent).includes(term);
                     card.classList.toggle('hidden', !matches);
                     if (matches) sectionCount++;
                 });
                 section.classList.toggle('hidden', sectionCount === 0);
                 count += sectionCount;
             });
-            document.querySelectorAll('.filter-btn-pill').forEach(button => {
-                const active = button.dataset.cat === activeCategory;
-                button.classList.toggle('active', active);
-                button.setAttribute('aria-pressed', String(active));
-            });
-            document.getElementById('noSearchResults').classList.toggle('hidden', count > 0 || (!term && activeCategory === null));
+            document.getElementById('noSearchResults').classList.toggle('hidden', count > 0 || !term);
             document.getElementById('searchResultsHint').textContent = term ? t(count===1?'search.result_one':'search.results', '', {count}) : '';
             clearBtn.classList.toggle('hidden', !searchInput.value);
         }
-        window.filterSection = category => {
-            activeCategory = activeCategory === category ? null : category;
+        // Categories are a table of contents: a tap goes to the section, and scrolling keeps the current one marked.
+        let currentCategory = null;
+        let tappedAt = null;
+        function markCategory(name) {
+            if (name === currentCategory && (name === null || document.querySelector('.filter-btn-pill[aria-current]'))) return;
+            currentCategory = name;
+            const strip = document.getElementById('categoryFilters');
+            for (const button of strip.children) {
+                if (button.dataset.cat !== name) { button.removeAttribute('aria-current'); continue; }
+                button.setAttribute('aria-current', 'true');
+                const box = button.getBoundingClientRect(), frame = strip.getBoundingClientRect();
+                if (box.left < frame.left || box.right > frame.right) strip.scrollBy({ left: box.left + box.width / 2 - frame.left - frame.width / 2 });
+            }
+        }
+        function followScroll() {
+            // The last sections can be too short to reach the top; keep the tapped one marked until the page moves again.
+            if (tappedAt !== null && Math.abs(scrollY - tappedAt) < 2) return;
+            tappedAt = null;
+            const line = document.getElementById('stickyFilterBar').getBoundingClientRect().bottom + 40;
+            const passed = searchInput.value.trim() ? [] : [...document.querySelectorAll('#menuContent .section-block')].filter(section => section.getBoundingClientRect().top <= line);
+            markCategory(passed.at(-1)?.dataset.sectionCat ?? null);
+        }
+        let scrollFrame = 0;
+        window.addEventListener('scroll', () => { scrollFrame ||= requestAnimationFrame(() => { scrollFrame = 0; followScroll(); }); }, { passive: true });
+        window.goToCategory = category => {
             searchInput.value = '';
             applyMenuFilters();
-            document.getElementById('menuContent').scrollIntoView({ block: 'start', behavior: 'instant' });
+            document.getElementById(`section-${category}`)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+            tappedAt = scrollY;
+            markCategory(category);
         };
-        searchInput.addEventListener('input', () => { activeCategory = null; applyMenuFilters(); });
+        searchInput.addEventListener('input', () => { applyMenuFilters(); tappedAt = null; followScroll(); });
         window.clearSearch = () => {
             searchInput.value = '';
-            activeCategory = null;
             applyMenuFilters();
             searchInput.focus();
         };
@@ -1443,20 +1478,22 @@
         window.validateWizardStep = () => validateCustomization(true);
         window.handleWizardAction = () => addToCartFromModal();
 
+        function addCartRows(rows) {
+            cart.push(...rows.map(row => ({ ...row, cartId: `${Date.now()}_${Math.random().toString(36).substr(2, 5)}` })));
+            storageRemove(LAST_COMMITTED_ORDER_KEY);
+            localStorage.setItem('bigtacCart', JSON.stringify(cart));
+            updateCartUI();
+        }
         window.addToCartFromModal = () => {
             if(currentItem?.isPromo&&promotionState(currentItem)!=='active'){showToast(t('menu.offer_unavailable'),'error');return;}
             if (!currentItem || !menuAvailable(currentItem) || !stockReady || !validateCustomization(true)) return;
             const { selectedOptions, supplements } = cartSelections(wizardSteps, wizardData);
-            cart.push({
-                cartId: `${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+            addCartRows([{
                 id: currentItem.id, isPromo: currentItem.isPromo===true, name: currentItem.name, imageUrl: currentItem.imageUrl || '', category: currentItem.category || '',
                 qty: modalQty, unitBasePrice: currentItem.price, selectedOptions, supplements,
                 choiceSelections:cartChoiceSelections(wizardSteps,wizardData),
                 totalPrice: customizationPrice(currentItem, wizardData, modalQty)
-            });
-            storageRemove(LAST_COMMITTED_ORDER_KEY);
-            localStorage.setItem('bigtacCart', JSON.stringify(cart));
-            updateCartUI();
+            }]);
             closeAddItemModal();
             showToast(t('cart.added', '', {name:currentItem.name}), 'success', { label: t('common.view'), run: () => openCart() });
         };
@@ -1466,15 +1503,57 @@
             const extras = (item.supplements || []).map(option => `${escapeCardText(option.name)}${Number(option.price) ? ` (${optionPrice(option.price)})` : ''}`).join(' · ');
             return `${choices ? `<p><b>${t('cart.choices')}</b> ${choices}</p>` : ''}${extras ? `<p><b>${t('cart.extras')}</b> ${extras}</p>` : ''}`;
         }
+        // The last order at today's prices, without the dishes or choices that are no longer sold.
+        function repeatableOrder() {
+            const rows = [], missing = [];
+            if (stockReady) for (const saved of lastCart()) {
+                const source = (saved.isPromo ? allPromotions : allItems).find(item => item.id === saved.id);
+                try {
+                    const row = { ...saved, name: source.name, imageUrl: source.imageUrl || '', unitBasePrice: source.price, totalPrice: customizationPrice(source, [saved.selectedOptions || [], saved.supplements || []], saved.qty) };
+                    if (cartMenuIssue([row], rawMenuItems, categoryRows, allPromotions, t)) throw new Error('changed');
+                    rows.push(row);
+                } catch { missing.push(saved.name); }
+            }
+            return { rows, missing };
+        }
+        function renderReorder() {
+            const { rows } = repeatableOrder();
+            const bar = document.getElementById('reorderBar');
+            // Not while a cart is being filled or an order is still being followed.
+            const following = storageGet('activeOrderId') && !['delivered', 'rejected'].includes(trackerLastStatus);
+            bar.hidden = !rows.length || cart.length > 0 || Boolean(following);
+            document.getElementById('reorderItems').textContent = rows.map(row => `${row.qty} × ${row.name}`).join(', ');
+            document.getElementById('reorderTotal').textContent = money(rows.reduce((sum, row) => sum + row.totalPrice, 0));
+        }
+        window.orderAgain = () => {
+            const { rows, missing } = repeatableOrder();
+            if (!rows.length) return;
+            addCartRows(rows);
+            openCart();
+            if (missing.length) showToast(uiText('Plus disponible : {names}', { names: missing.join(', ') }), 'error');
+        };
+        const extrasHTML = extras => !extras.length ? '' : `<section class="cart-extras" aria-labelledby="cartExtrasTitle"><h3 id="cartExtrasTitle">${uiText('Pour accompagner')}</h3>${extras.map(item => `<div class="cart-extra">
+                        <img src="${escapeCardText(item.imageUrl || categoryImages[item.category] || 'assets/snack.png')}" alt="" width="48" height="48" onerror="this.onerror=null;this.src='assets/snack.png'"><span>${escapeCardText(item.name)}</span><strong>${money(item.price)}</strong>
+                        <button type="button" data-extra="${escapeCardText(item.id)}" aria-label="${escapeCardText(uiText('Ajouter {name}', { name: item.name }))}">${PLUS_ICON_SVG}</button></div>`).join('')}</section>`;
+        document.getElementById('cartItemsContainer').addEventListener('click', event => {
+            const id = event.target.closest('[data-extra]')?.dataset.extra;
+            const item = id && stockReady && allItems.find(row => row.id === id && menuAvailable(row));
+            if (!item) return;
+            addCartRows([{ id: item.id, isPromo: false, name: item.name, imageUrl: item.imageUrl || '', category: item.category || '', qty: 1, unitBasePrice: item.price, selectedOptions: [], supplements: [], choiceSelections: cartChoiceSelections(buildCustomizationSteps(item), {}), totalPrice: customizationPrice(item, {}) }]);
+            showToast(t('cart.added', '', { name: item.name }));
+            (document.querySelector('[data-extra]') || document.querySelector('#cartModal .modal-panel')).focus({ preventScroll: true });
+        });
         let renderedCartKey = '';
         window.updateCartUI = () => {
             window.cart = cart;
+            renderReorder();
+            const extras = stockReady ? cartExtras(cart, allItems.filter(menuAvailable), allPromotions) : [];
             const totalQty = cart.reduce((sum, item) => sum + Number(item.qty), 0);
             let invalidCartAmount=false;
             const totalPrice = cart.reduce((sum, item) => {try{return sum+moneyCents(item.totalPrice);}catch{invalidCartAmount=true;return sum;}}, 0)/100;
             const container = document.getElementById('cartItemsContainer');
             if (!container) return;
-            const nextCartKey = JSON.stringify([i18n.getLang(), cart]);
+            const nextCartKey = JSON.stringify([i18n.getLang(), cart, extras.map(item => [item.id, item.name, item.price, item.imageUrl])]);
             const cartChanged = nextCartKey !== renderedCartKey;
             if (cartChanged) {
                 renderedCartKey = nextCartKey;
@@ -1485,7 +1564,7 @@
                         <div class="cart-item-top"><img src="${escapeCardText(item.imageUrl || 'assets/snack.png')}" alt="" width="68" height="68" onerror="this.onerror=null;this.src='assets/snack.png'"><div><h3>${escapeCardText(item.name)}</h3><strong>${money(item.totalPrice)}</strong></div></div>
                         <div class="cart-customs">${cartOptionsHTML(item)}</div>
                         <div class="cart-item-actions"><div class="quantity-control"><button type="button" onclick="updateCartItemQty(${index}, -1)" aria-label="${escapeCardText(t('cart.decrease', '', {name:item.name}))}">−</button><span aria-label="${t('modal.quantity')}">${item.qty}</span><button type="button" onclick="updateCartItemQty(${index}, 1)" aria-label="${escapeCardText(t('cart.increase', '', {name:item.name}))}">+</button></div><button type="button" class="text-button" onclick="removeCartItem(${index})" aria-label="${t('cart.remove', 'Retirer')} ${escapeCardText(item.name)}">${t('cart.remove', 'Retirer')}</button></div>
-                    </article>`).join('');
+                    </article>`).join('') + extrasHTML(extras);
                 }
             }
             for (const id of ['navCartCount', 'fabCount', 'tabbarCartCount']) document.getElementById(id).textContent = totalQty;
@@ -1542,6 +1621,7 @@
             if (urlTable && (!checkoutData.type || checkoutData.type === 'sur_place') && orderingAvailable(appConfig, 'sur_place')) {
                 return selectService('sur_place', 'cartModal');
             }
+            fillSavedCustomer();
             switchModal('cartModal', 'nameModal');
         };
         const tableOrder = () => Boolean(urlTable) && checkoutData.type === 'sur_place';
@@ -1587,6 +1667,28 @@
                 document.getElementById(errorId).classList.add('hidden');
             });
         }
+        // Details from the last order on this device. A guest at a table is known by the table number instead.
+        function fillSavedCustomer() {
+            const saved = savedCustomer();
+            for (const [id, value] of [['customerName', saved?.name], ['customerPhone', saved?.phone], ['customerAddress', saved?.address]]) {
+                const input = document.getElementById(id);
+                if (value && !input.value) input.value = value;
+            }
+            document.getElementById('btnForgetDetails').hidden = !saved;
+        }
+        window.forgetDetails = () => {
+            forgetCustomer();
+            for (const id of ['customerName', 'customerPhone', 'customerAddress']) document.getElementById(id).value = '';
+            Object.assign(checkoutData, { name: '', phone: '', address: '' });
+            document.getElementById('btnForgetDetails').hidden = true;
+            renderReorder();
+            showToast(uiText('Vos informations sont effacées de cet appareil.'));
+            document.getElementById('customerName').focus();
+        };
+        function rememberOrder() {
+            saveLastCart(cart);
+            if (!tableOrder()) saveCustomer(checkoutData);
+        }
         let contactFor = '';
         window.selectService = (type, from = 'serviceModal') => {
             if(!modes.includes(type)||!storeAvailable()||!orderingAvailable(appConfig,type)){showToast(t('service.unavailable'),'error');return;}
@@ -1598,6 +1700,7 @@
                 checkoutData.phone ||= '';
             } else if (!checkoutData.phone) {
                 contactFor = type;
+                fillSavedCustomer();
                 return switchModal(from, 'nameModal');
             }
             if (type === 'livraison') {
@@ -1807,6 +1910,7 @@
                 msg += `\n💰 *TOTAL:* ${total.toFixed(2)} Dh\n`;
                 if (checkoutData.note) msg += `📝 *Note:* ${checkoutData.note}\n`;
 
+                rememberOrder();
                 cart = [];
                 localStorage.setItem('bigtacCart', '[]');
                 updateCartUI();
@@ -1950,6 +2054,7 @@
                         : tableNumber ? uiText('Table {number}', {number: tableNumber}) : t('service.dinein')
                 };
                 storageSet('activeOrderId', committedId);
+                rememberOrder();
                 cart = [];
                 storageSet('bigtacCart', '[]');
                 storageRemove(PENDING_ORDER_KEY);
@@ -1980,6 +2085,7 @@
                         tracker.classList.add('hidden');
                         document.body.classList.remove('has-tracker');
                         trackerLastStatus = null;
+                        renderReorder();
                         return;
                     }
                     const data = snapshot.data();
@@ -2008,6 +2114,7 @@
                     refreshIcons();
                     if (data.status !== trackerLastStatus) {
                         trackerLastStatus = data.status;
+                        renderReorder();
                         const brand = appConfig.restaurantName || 'BIGTAC';
                         if (data.status === 'confirmed') triggerSafeNotification(brand, t('tracker.confirmed'));
                         else if (data.status === 'en_livraison') triggerSafeNotification(brand, isPickup ? t('tracker.pickup') : t('tracker.delivery'));
@@ -2034,6 +2141,7 @@
             trackerLastStatus = null;
             document.getElementById('orderTracker').classList.add('hidden');
             document.body.classList.remove('has-tracker');
+            renderReorder();
         };
 
         // --- SAFE NOTIFICATIONS & CONTACT ---

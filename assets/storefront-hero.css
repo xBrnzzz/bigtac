@@ -1,4 +1,4 @@
-/* The campaign occupies the first screen between the sticky header and service strip. */
+/* On wide screens the campaign occupies the first screen; on phones it leaves room for the first dishes. */
 .store-main {padding-block-start:0}
 #hero {
     --poster-orange:#ff762e;
@@ -63,7 +63,7 @@
 [dir=rtl] #hero .restaurant-intro__copy {padding-inline:clamp(24px,6vw,112px) 0}
 [dir=rtl] #hero .hero-lead {font-family:'Cairo',sans-serif;letter-spacing:0;line-height:1.25}
 @media(max-width:700px) {
-    #hero {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(12vh,1fr) auto auto}
+    #hero {grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(84px,17svh,170px) auto auto;min-height:0}
     #hero>img,[dir=rtl] #hero>img {
         grid-column:1 / 2;grid-row:1 / 2;object-position:50% 52%;
         clip-path:polygon(0 0,100% 0,100% 91%,0 100%);

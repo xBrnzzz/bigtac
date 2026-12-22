@@ -136,6 +136,8 @@
     font-family:var(--ch-font); font-size:clamp(24px,2.4vw,34px); font-weight:600; line-height:1.25;
     letter-spacing:-.01em; text-transform:none; color:var(--ch-ink);
 }
+:root[data-site-theme="charbon"] .discovery-row .section-heading h2 { font-size:clamp(22px,2vw,28px); }
+:root[data-site-theme="charbon"] #menu-title { font-size:clamp(28px,3vw,42px); }
 :root[data-site-theme="charbon"] .store-menu-heading p,
 :root[data-site-theme="charbon"] .feature-lead { color:var(--ch-muted); font-size:14px; line-height:1.7; }
 :root[data-site-theme="charbon"] .store-category-heading h3 {
@@ -210,7 +212,7 @@
     display:flex; align-items:center; justify-content:space-between; gap:8px;
     margin:auto 0 0; padding:12px 0 0; border:0;
 }
-:root[data-site-theme="charbon"] :is(#promotionsGrid,#popularGrid,#menuContent) .product-card__price small { display:none; }
+:root[data-site-theme="charbon"] :is(#promotionsGrid,#popularGrid,#menuContent) .product-card__price small { display:block; color:var(--ch-muted); font-size:12px; }
 :root[data-site-theme="charbon"] :is(#promotionsGrid,#popularGrid,#menuContent) .product-card__price strong {
     font-family:var(--ch-font); font-size:15px; font-weight:500; line-height:1.2; color:var(--ch-ink);
 }
@@ -264,8 +266,8 @@
     border-radius:50%; background:var(--ch-accent); opacity:0; transition:opacity .15s ease;
 }
 @media (hover:hover) { :root[data-site-theme="charbon"] .filter-btn-pill:hover { background:none; color:var(--ch-ink); } }
-:root[data-site-theme="charbon"] .filter-btn-pill[aria-pressed="true"] { background:none; color:var(--ch-ink); font-weight:600; }
-:root[data-site-theme="charbon"] .filter-btn-pill[aria-pressed="true"]::before { opacity:1; }
+:root[data-site-theme="charbon"] .filter-btn-pill[aria-current="true"] { background:none; color:var(--ch-ink); font-weight:600; }
+:root[data-site-theme="charbon"] .filter-btn-pill[aria-current="true"]::before { opacity:1; }
 :root[data-site-theme="charbon"] #categoryFilters { gap:14px; }
 :root[data-site-theme="charbon"] .store-product-grid { gap:30px 22px; padding-bottom:24px; }
 @media (min-width:768px) {
@@ -575,3 +577,17 @@
 }
 :root[data-site-theme="charbon"] #menu-unified { max-width:calc(1280px - 2 * var(--app-gutter)); }
 :root[data-site-theme="charbon"] .restaurant-footer__inner { max-width:1280px; padding-inline:var(--app-gutter); }
+
+:root[data-site-theme="charbon"] .reorder-bar { max-width:calc(1280px - 2 * var(--app-gutter)); margin-inline:auto; }
+
+/* ---------- A dish or offer alone takes the whole row, picture beside the text ---------- */
+:root[data-site-theme="charbon"] #menuContent .store-product-grid>.product-card:only-child {
+    grid-column:1/-1; flex-direction:row; align-items:center; gap:14px; margin-top:0; padding:10px;
+}
+:root[data-site-theme="charbon"] #menuContent .store-product-grid>.product-card:only-child .product-card__media { width:clamp(132px,38%,260px); margin:0; }
+:root[data-site-theme="charbon"] #menuContent .store-product-grid>.product-card:only-child .product-card__body { min-width:0; align-self:stretch; justify-content:center; }
+:root[data-site-theme="charbon"] #menuContent .store-product-grid>.product-card:only-child .product-card__footer { margin-top:0; }
+@media (max-width:767px) {
+    :root[data-site-theme="charbon"] #menuContent .store-product-grid>.product-card:only-child { padding:0; }
+}
+:root[data-site-theme="charbon"] #promotionsGrid.featured-grid:has(>.product-card:only-child) { grid-auto-columns:100%; }

@@ -80,10 +80,12 @@ try {
             const hero = el.getBoundingClientRect();
             const header = document.querySelector('.store-header').getBoundingClientRect();
             const title = el.querySelector('h1').getBoundingClientRect();
-            return Math.abs(hero.top - header.bottom) <= 2 && Math.abs(hero.bottom - innerHeight) <= 2
+            const firstDish = document.querySelector('.product-card').getBoundingClientRect();
+            // Phones show the first dish without scrolling; wider screens keep the full campaign.
+            return Math.abs(hero.top - header.bottom) <= 2 && (innerWidth <= 700 ? firstDish.top + 60 < innerHeight : Math.abs(hero.bottom - innerHeight) <= 2)
                 && title.top >= header.bottom - 1 && title.bottom <= hero.bottom
                 && title.left >= hero.left - 1 && title.right <= hero.right + 1;
-        }), `${width}: hero fills the opening screen and the headline fits below the header`);
+        }), `${width}: hero leaves room for a dish on phones, fills wider screens, and the headline fits below the header`);
         if (width <= 700) {
             check(await page.locator('#hero').evaluate(el => {
                 const photo = el.querySelector('img').getBoundingClientRect();
@@ -121,16 +123,16 @@ try {
         await closeProduct(page);
         const categories=page.locator('#categoryFilters');
         const burgers=categories.getByRole('button', { name: 'Burgers', exact: true });
-        check(await categories.locator('[data-cat=all], [aria-pressed=true]').count()===0, `${width}: category toolbar starts unfiltered and offers real categories only`);
+        check(await categories.locator('[data-cat=all]').count()===0 && await categories.locator('[aria-current]').count()<=1, `${width}: category toolbar offers real categories only and marks at most one`);
         await burgers.click();
-        check(await page.locator('#menuContent .section-block:not(.hidden)').count() === 1, `${width}: category browsing`);
-        check(await page.locator('#categoryFilters [aria-pressed=true]').innerText() === 'Burgers', `${width}: accessible category state`);
-        check(await page.locator('#promotions').isVisible() && await page.locator('#popular').isVisible(), `${width}: menu filters leave featured sections visible`);
-        check(await page.locator('#menuContent .product-card:visible').first().evaluate(el => el.getBoundingClientRect().top >= document.getElementById('stickyFilterBar').getBoundingClientRect().bottom), `${width}: category navigation reveals products below the sticky chips`);
+        check(await page.locator('#menuContent .section-block:not(.hidden)').count() > 1, `${width}: choosing a category keeps the others`);
+        check(await page.locator('#categoryFilters [aria-current=true]').innerText() === 'Burgers', `${width}: accessible category state`);
+        check(await page.locator('#promotions').isVisible() && await page.locator('#popular').isVisible(), `${width}: category navigation leaves featured sections visible`);
+        check(await page.locator('#section-Burgers').evaluate(el => { const top = el.getBoundingClientRect().top, bar = document.getElementById('stickyFilterBar').getBoundingClientRect().bottom; return top >= bar && top < innerHeight; }), `${width}: category navigation reveals products below the sticky chips`);
         if (width < 768) check(await page.locator('#categoryFilters').evaluate(el => el.scrollWidth > el.clientWidth), `${width}: category chips scroll horizontally`);
-        await burgers.click();
-        check(await categories.locator('[aria-pressed=true]').count()===0 && await page.locator('#menuContent .section-block:not(.hidden)').count()>1, `${width}: clicking the active category restores the full menu`);
-        await burgers.click();
+        await page.locator('#section-Gratinés').evaluate(el => el.scrollIntoView());
+        await page.locator('#categoryFilters [data-cat="Gratinés"][aria-current=true]').waitFor();
+        check(await categories.locator('[aria-current]').count()===1, `${width}: scrolling marks the category on screen`);
         await page.locator('#menuSearch').fill('aucun-plat-123');
         check(await page.locator('#noSearchResults').isVisible(), `${width}: useful empty search state`);
         check(await page.locator('#promotions').isVisible() && await page.locator('#popular').isVisible(), `${width}: empty search cannot hide offers or favourites`);
