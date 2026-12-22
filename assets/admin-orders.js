@@ -3,19 +3,21 @@ import {db,collection,query,where,getDocs} from '../firebase-config.js';
 import {limit} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import {operationsService} from './operations-service.js';
 import { icon } from './admin-icons.js';
-import { profileRole, reportingTimezone, timestampDate, dateKey, shiftDay } from './admin-model.js';
+import { mayView, profileRole, reportingTimezone, timestampDate, dateKey, shiftDay } from './admin-model.js';
 import { ORDER_COLUMNS, ORDER_LIMIT, HISTORY_PAGE, HISTORY_STATUSES, IncomingOrderTracker, textValue, escapeText as e, orderNumber, serviceName, statusName, nextOrderAction, orderAmount, recordedItems, customerNotes, orderAge, orderColumn, filterOrders, timelineEntries, customerPhone, deliveryMap } from './admin-orders-model.js';
 import { watchActiveOrders, watchOrder, fetchOrderHistory, commitOrderTransition, operationMessage } from './admin-orders-service.js';
 
+// Minutes since reception: orange from half this value, red from it. Staff can change it per device; 0 turns it off.
+const DEFAULT_THRESHOLD = 20;
 const queueIcon = id => ({pending:'clock',confirmed:'chef',delivery:'package',history:'check'})[id] || 'note';
 const serviceIcon = type => type === 'livraison' ? 'truck' : type === 'emporter' ? 'package' : 'grid';
 
 export function createOrderWorkspace(root,{session,settings,toast}) {
     root.className='orders-workspace hidden';
-    root.innerHTML=`<header class="orders-heading"><div><h2 id="orders-title" data-ui-copy="Commandes">Commandes</h2></div><div class="orders-utilities"><button id="orders-sound" class="admin-button" aria-pressed="false">${icon('sound')}<span data-ui-copy="Son désactivé">Son désactivé</span></button><button id="orders-refresh" class="admin-button" data-ui-copy="Actualiser">${icon('refresh')}Actualiser</button></div></header>
+    root.innerHTML=`<header class="orders-heading"><div><h2 id="orders-title" data-ui-copy="Commandes">Commandes</h2></div><div class="orders-utilities"><button id="orders-pause" class="admin-button" type="button" hidden>${icon('clock')}<span data-ui-copy="Pause">Pause</span></button><button id="orders-sound" class="admin-button" aria-pressed="false">${icon('sound')}<span data-ui-copy="Son désactivé">Son désactivé</span></button><button id="orders-refresh" class="admin-button" data-ui-copy="Actualiser">${icon('refresh')}Actualiser</button></div></header>
         <div class="orders-toolbar"><div class="orders-control-row"><div class="orders-mode" role="group" aria-label="Présentation des commandes" data-ui-aria-label="Présentation des commandes"><button id="orders-mode-service" aria-pressed="true" data-ui-copy="Service">${icon('shopping-bag')}Service</button><button id="orders-mode-kitchen" aria-pressed="false" data-ui-copy="Cuisine">${icon('chef')}Cuisine</button></div><span id="orders-connection" role="status" data-ui-copy="Chargement…">Chargement…</span><span id="orders-period" class="orders-period"></span></div>
         <div class="orders-search-row"><label class="orders-search"><span class="sr-only" data-ui-copy="Rechercher un numéro de commande">Rechercher un numéro de commande</span>${icon('search')}<input id="orders-search" type="search" placeholder="Rechercher un numéro…" autocomplete="off" name="order-search" data-ui-placeholder="Rechercher un numéro…"></label><button id="orders-filters-toggle" class="admin-button" aria-expanded="false" aria-controls="orders-filters" data-ui-copy="Filtres">${icon('filter')}Filtres</button></div></div>
-        <div id="orders-filters" class="orders-filters" hidden><label data-ui-copy="Service">Service<select id="orders-service"><option value="all" data-ui-copy="Tous les services">Tous les services</option><option value="livraison" data-ui-copy="Livraison">Livraison</option><option value="emporter" data-ui-copy="À emporter">À emporter</option><option value="sur_place" data-ui-copy="Sur place">Sur place</option></select></label><label data-ui-copy="Statut">Statut<select id="orders-status"><option value="all" data-ui-copy="Tous les statuts">Tous les statuts</option><option value="pending" data-ui-copy="En attente">En attente</option><option value="confirmed" data-ui-copy="En cuisine">En cuisine</option><option value="en_livraison" data-ui-copy="Prêt / livraison">Prêt / livraison</option><option value="history" data-ui-copy="Terminées">Terminées</option><option value="delivered" data-ui-copy="Remises / livrées">Remises / livrées</option><option value="rejected" data-ui-copy="Refusées">Refusées</option><option value="ready" data-ui-copy="Prêtes (ancien statut)">Prêtes (ancien statut)</option></select></label><label data-ui-copy="Date de réception">Date de réception<input id="orders-date" type="date" name="order-date"></label><label data-ui-copy="Repère local (min)">Repère local (min)<input id="orders-threshold" type="number" min="0" max="240" step="1" value="0" inputmode="numeric"><small data-ui-copy="0 : aucun avertissement. Repère local depuis réception, pas délai de cuisson.">0 : aucun avertissement. Repère local depuis réception, pas délai de cuisson.</small></label><button id="orders-clear" class="admin-button" data-ui-copy="Effacer les filtres">Effacer les filtres</button></div>
+        <div id="orders-filters" class="orders-filters" hidden><label data-ui-copy="Service">Service<select id="orders-service"><option value="all" data-ui-copy="Tous les services">Tous les services</option><option value="livraison" data-ui-copy="Livraison">Livraison</option><option value="emporter" data-ui-copy="À emporter">À emporter</option><option value="sur_place" data-ui-copy="Sur place">Sur place</option></select></label><label data-ui-copy="Statut">Statut<select id="orders-status"><option value="all" data-ui-copy="Tous les statuts">Tous les statuts</option><option value="pending" data-ui-copy="En attente">En attente</option><option value="confirmed" data-ui-copy="En cuisine">En cuisine</option><option value="en_livraison" data-ui-copy="Prêt / livraison">Prêt / livraison</option><option value="history" data-ui-copy="Terminées">Terminées</option><option value="delivered" data-ui-copy="Remises / livrées">Remises / livrées</option><option value="rejected" data-ui-copy="Refusées">Refusées</option><option value="ready" data-ui-copy="Prêtes (ancien statut)">Prêtes (ancien statut)</option></select></label><label data-ui-copy="Date de réception">Date de réception<input id="orders-date" type="date" name="order-date"></label><label data-ui-copy="Repère local (min)">Repère local (min)<input id="orders-threshold" type="number" min="0" max="240" step="1" value="${DEFAULT_THRESHOLD}" inputmode="numeric"><small data-ui-copy="Rouge à partir de ce délai depuis la réception, orange à la moitié. 0 : aucun avertissement.">Rouge à partir de ce délai depuis la réception, orange à la moitié. 0 : aucun avertissement.</small></label><button id="orders-clear" class="admin-button" data-ui-copy="Effacer les filtres">Effacer les filtres</button></div>
         <div id="orders-notification" class="orders-notification" role="status" hidden>${icon('bell')}<span></span><button class="admin-button" id="orders-show-new" data-ui-copy="Voir les nouvelles">Voir les nouvelles</button></div>
         <div id="orders-error" class="orders-feedback" role="alert" hidden></div><div id="orders-summary" class="orders-summary" role="status"></div>
         <nav class="orders-tabs" aria-label="Files de commandes" data-ui-aria-label="Files de commandes"><button id="mtab-all" data-tab="all" aria-pressed="true">${icon('grid')}${uiMarkup('Tous')} <span id="count-all">—</span></button>${ORDER_COLUMNS.map(column=>`<button id="mtab-${column.id}" data-tab="${column.id}" data-tone="${column.tone}" aria-pressed="false">${icon(queueIcon(column.id))}${uiMarkup(column.label)} <span id="count-${column.id}">—</span></button>`).join('')}</nav>
@@ -39,8 +41,9 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
     let active=[],historyOrders=[],historyCursor=null,hasMore=true,historyLoaded=false,historyBusy=false,historyError='',historyRequest=0;
     let stopLive=null,stopDetail=null,timer=null,selected=null,detailError='',detailCached=false;
     let enabled=false,epoch=0,activeError='',loading=true,cached=false,partial=false,kitchen=false,tab='all',timezone='Africa/Casablanca',newCount=0;
-    let filter={search:'',service:'all',status:'all',date:''},threshold=0,tracker=null,audio=null,sound=false;
-    let deliveryDrivers=[],driverError='',driverLoaded=false,driverRequest=0,assignmentBusy=false;
+    let filter={search:'',service:'all',status:'all',date:''},threshold=DEFAULT_THRESHOLD,tracker=null,audio=null,sound=false;
+    let deliveryDrivers=[],driverError='',driverLoaded=false,driverRequest=0,assignmentBusy=false,driversCache=null,driversCacheAt=0,driversCacheEpoch=-1;
+    let detailFingerprint='';
     const assignments=operationsService(session);
     const pending=new Map(),failures=new Map(),cards=new Map();
     const $=id=>document.getElementById(id);
@@ -56,7 +59,14 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
         return links?`<nav class="order-contact-actions" aria-label="Contacter le client de la commande #${e(orderNumber(order))}">${links}</nav>`:'';
     }
     function config() { timezone=reportingTimezone(settings()?.reportingTimezone); }
-    function clock(date,full=false) { return date ? new Intl.DateTimeFormat(i18n.getLang()+'-MA',{timeZone:timezone,...(full?{dateStyle:'medium',timeStyle:'short'}:{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}).format(date) : uiText('Heure non renseignée'); }
+    const clockFormatters=new Map();
+    function clock(date,full=false) {
+        if(!date) return uiText('Heure non renseignée');
+        const key=`${i18n.getLang()}|${timezone}|${full}`;
+        let fmt=clockFormatters.get(key);
+        if(!fmt){fmt=new Intl.DateTimeFormat(i18n.getLang()+'-MA',{timeZone:timezone,...(full?{dateStyle:'medium',timeStyle:'short'}:{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})});clockFormatters.set(key,fmt);}
+        return fmt.format(date);
+    }
     function table(order) { const value=textValue(order.tableNumber ?? order.table); return value ? e(uiText('Table {number}', {number:value})) : ''; }
     function canAct() { return enabled && !!profile() && !loading && !cached && !activeError && navigator.onLine; }
     function actionMarkup(order,detail=false) {
@@ -70,7 +80,17 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
         return `<ul class="order-products">${items.map(item=>`<li><div class="order-product-title"><strong><span>${e(item.qty)}×</span> ${e(item.name)}</strong>${detail && !kitchen?`<span>${e(uiText(orderAmount(item.price)))}</span>`:''}</div>${item.options.length?`<p class="order-options"><b data-ui-copy="Choix :">Choix :</b> ${item.options.map(e).join(' · ')}</p>`:''}${item.supplements.length?`<p class="order-options"><b data-ui-copy="Suppléments :">Suppléments :</b> ${item.supplements.map(e).join(' · ')}</p>`:''}${item.note?`<p class="order-instructions"><b data-ui-copy="Instruction produit :">Instruction produit :</b> ${e(item.note)}</p>`:''}</li>`).join('')}</ul>`;
     }
     function noteMarkup(order) { return customerNotes(order).map(note=>`<div class="order-instructions"><b>${icon('note')}${uiMarkup('Consigne client')}</b><p>${e(note)}</p></div>`).join(''); }
-    function ageMarkup(order) { const age=orderAge(order,Date.now(),threshold); return `<span class="order-age" data-age-id="${e(order.id)}" data-age-tone="${age.tone}" title="Temps depuis réception" data-ui-title="Temps depuis réception">${uiMarkup(age.label)}${age.tone==='late'?uiMarkup(' · repère dépassé'):age.tone==='soon'?uiMarkup(' · à surveiller'):''}</span>`; }
+    // Where the order is, in the same colours as the board.
+    function stepsMarkup(order) {
+        const steps=[['pending','Reçue'],['confirmed','En cuisine'],['en_livraison','Prête'],['delivered',order.type==='livraison'?'Livrée':'Remise']],current=steps.findIndex(([status])=>status===order.status);
+        return current<0?'':`<ol class="order-steps">${steps.map(([status,label],index)=>`<li data-step="${status}" data-state="${index<current?'done':index===current?'current':'next'}" ${index===current?'aria-current="step"':''}>${uiMarkup(label)}</li>`).join('')}</ol>`;
+    }
+    // Who to call and where to go come first: that is why staff open an order during service.
+    function customerMarkup(order,contact) {
+        const phone=contact?textValue(order.customer?.phone):'',place=contact&&order.type==='livraison'?textValue(order.location,uiText('Non renseignée')):'';
+        return `<section class="order-customer"><h3>${e(textValue(order.customer?.name,uiText('Client')))}</h3>${phone?`<p class="order-customer-phone"><span class="sr-only">${uiMarkup('Téléphone :')} </span><bdi dir="ltr">${e(phone)}</bdi></p>`:''}${place?`<p><span class="sr-only">${uiMarkup('Destination :')} </span><bdi>${e(place)}</bdi></p>`:''}${contactMarkup(order)}</section>`;
+    }
+    function ageMarkup(order) { const age=orderAge(order,Date.now(),threshold); return `<span class="order-age" data-age-id="${e(order.id)}" data-age-tone="${age.tone}" title="Temps depuis réception" data-ui-title="Temps depuis réception">${uiMarkup(age.label)}${age.tone==='late'?uiMarkup(' · en retard'):age.tone==='soon'?uiMarkup(' · à surveiller'):''}</span>`; }
     function cardMarkup(order) {
         const number=e(orderNumber(order)),id=e(order.id);
         return `<div class="order-card-heading">
@@ -94,13 +114,14 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
         root.querySelectorAll('[data-age-id]').forEach(element=>{
             const order=knownOrder(element.dataset.ageId); if(!order) return;
             const age=orderAge(order,Date.now(),threshold); element.dataset.ageTone=age.tone;
-            element.textContent=uiText(age.label)+(age.tone==='late'?uiText(' · repère dépassé'):age.tone==='soon'?uiText(' · à surveiller'):'');
+            element.textContent=uiText(age.label)+(age.tone==='late'?uiText(' · en retard'):age.tone==='soon'?uiText(' · à surveiller'):'');
         });
         if(selected && dialog.open) { const element=$('order-detail-age'); if(element) element.textContent=uiText(orderAge(selected,Date.now(),threshold).label); }
     }
     function render() {
         if(!enabled) return;
-        config(); root.dataset.tab=tab; root.dataset.kitchen=String(kitchen);
+        config(); root.dataset.tab=tab; root.dataset.kitchen=String(kitchen); $('admin-app')?.toggleAttribute('data-kitchen',kitchen);
+        $('orders-pause').hidden=!mayView(profileRole(profile()),'settings');
         setUiText($('orders-title'),kitchen?'Cuisine':'Commandes');
         setUiText($('orders-connection'), !navigator.onLine?'Hors connexion':activeError?'Synchronisation interrompue':loading?'Chargement…':cached?'Données en cache':'Synchronisé en direct');
         $('orders-connection').dataset.live=String(navigator.onLine&&!activeError&&!loading&&!cached);
@@ -111,7 +132,8 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
         if(partial) problems.push(`${uiText('{count} commandes actives affichées. La file dépasse cette limite : les compteurs sont partiels. Faites vérifier la capacité de la file.',{count:ORDER_LIMIT})}`);
         $('orders-error').dataset.tone=activeError?'error':'attention';
         $('orders-error').hidden=!problems.length; $('orders-error').textContent=problems.map(problem=>uiText(problem)).join(' ');
-        const data=[...active.slice(0,ORDER_LIMIT),...historyOrders.filter(order=>!active.some(current=>current.id===order.id))];
+        const activeIds=new Set(active.slice(0,ORDER_LIMIT).map(order=>order.id));
+        const data=[...active.slice(0,ORDER_LIMIT),...historyOrders.filter(order=>!activeIds.has(order.id))];
         const filtered=filterOrders(data,{...filter,kitchen},timezone).sort((a,b)=>(timestampDate(a.createdAt)?.getTime()||0)-(timestampDate(b.createdAt)?.getTime()||0));
         const activeKnown=!loading && !activeError;
         // Tous shows every queue at once, one lane per status.
@@ -154,10 +176,14 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
         $('orders-history-more').disabled=historyBusy || !navigator.onLine || historyLoaded&&!hasMore&&!historyError;
         setUiText($('orders-history-more'), historyBusy?'Chargement…':historyError?'Réessayer l’historique':!historyLoaded?'Charger l’historique':hasMore?'Charger davantage':'Historique chargé');
         $('orders-history-note').textContent=historyError ? uiText(historyError) : `${uiText('{count} chargée(s)',{count:historyOrders.length})} · ${uiText(filter.date?'date sélectionnée':'7 derniers jours')}${historyLoaded?' · '+uiText('Actualiser pour relire les états.'):'.'}`;
-        if(selected && dialog.open) renderDetail();
+        if(selected && dialog.open) {
+            const fp=JSON.stringify([i18n.getLang(),selected,kitchen,canContact(),canAct(),detailError,detailCached,pending.get(selected.id),failures.get(selected.id),driverLoaded,driverError,assignmentBusy,deliveryDrivers.map(d=>[d.id,d.name])]);
+            if(fp!==detailFingerprint) renderDetail();
+        }
     }
     function renderDetail() {
         if(!selected || !profile()) return;
+        detailFingerprint=JSON.stringify([i18n.getLang(),selected,kitchen,canContact(),canAct(),detailError,detailCached,pending.get(selected.id),failures.get(selected.id),driverLoaded,driverError,assignmentBusy,deliveryDrivers.map(d=>[d.id,d.name])]);
         const focused=document.activeElement,footerFocused=$('order-detail-actions').contains(focused),focusedTransition=focused?.dataset.transition;
         const order=selected,contact=canContact();
         const priorAssignment=$('delivery-assignee');
@@ -165,7 +191,7 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
         const assignmentFocus=['delivery-assignee','delivery-assign'].includes(focused?.id)?focused.id:null;
         setUiText($('order-detail-title'),'Commande #{number}', {number:orderNumber(order)});
         const milestones=timelineEntries(order);
-        $('order-detail-body').innerHTML=`<div class="order-detail-meta"><span>${uiMarkup(serviceName(order.type))}${table(order)?` · ${table(order)}`:''}</span><strong>${uiMarkup(statusName(order))}</strong><span>${uiMarkup('Reçue')} ${e(clock(timestampDate(order.createdAt),true))}</span><span data-ui-copy="Depuis réception :">Depuis réception : <b id="order-detail-age">${e(uiText(orderAge(order,Date.now(),threshold).label))}</b></span></div>${detailError?`<p class="orders-feedback" role="alert">${uiMarkup(detailError)}</p>`:''}${detailCached?"<p class=\"orders-feedback\" data-ui-copy=\"Détail en cache. Les actions sont suspendues.\">Détail en cache. Les actions sont suspendues.</p>":''}<section><h3>${icon('chef')}${uiMarkup('À préparer')}</h3>${itemMarkup(order,true)}${noteMarkup(order)}</section>${!kitchen?`<section><h3>${icon('package')}${uiMarkup('Remise de commande')}</h3><p>${e(textValue(order.customer?.name,uiText('Client')))}</p>${contact&&order.customer?.phone?`<p>${uiMarkup('Téléphone :')} ${e(textValue(order.customer.phone))}</p>`:''}${contact&&order.type==='livraison'?`<p>${uiMarkup('Destination :')} ${e(textValue(order.location,uiText('Non renseignée')))}</p><p>${uiMarkup('Livreur :')} ${e(textValue(order.deliveryGuyName,uiText('Non attribué')))}</p>`:''}<dl class="admin-breakdown"><dt data-ui-copy="Total enregistré">Total enregistré</dt><dd>${money(order)}</dd><dt data-ui-copy="Paiement">Paiement</dt><dd data-ui-copy="Non vérifié">Non vérifié</dd></dl></section>`:''}<section><h3>${icon('clock')}${uiMarkup('Historique enregistré')}</h3><ul class="order-timeline">${milestones.map(entry=>`<li><span>${uiMarkup(entry.label)}</span><time>${e(clock(entry.date,true))}</time></li>`).join('')}</ul><p class="orders-muted" data-ui-copy="Seules les heures enregistrées sont affichées. Aucune durée de cuisson ou preuve d’encaissement n’est déduite.">Seules les heures enregistrées sont affichées. Aucune durée de cuisson ou preuve d’encaissement n’est déduite.</p></section>`;
+        $('order-detail-body').innerHTML=`${stepsMarkup(order)}${!kitchen?customerMarkup(order,contact):''}<div class="order-detail-meta"><span>${uiMarkup(serviceName(order.type))}${table(order)?` · ${table(order)}`:''}</span><strong>${uiMarkup(statusName(order))}</strong><span>${uiMarkup('Reçue')} ${e(clock(timestampDate(order.createdAt),true))}</span><span data-ui-copy="Depuis réception :">Depuis réception : <b id="order-detail-age">${e(uiText(orderAge(order,Date.now(),threshold).label))}</b></span></div>${detailError?`<p class="orders-feedback" role="alert">${uiMarkup(detailError)}</p>`:''}${detailCached?"<p class=\"orders-feedback\" data-ui-copy=\"Détail en cache. Les actions sont suspendues.\">Détail en cache. Les actions sont suspendues.</p>":''}<section><h3>${icon('chef')}${uiMarkup('À préparer')}</h3>${itemMarkup(order,true)}${noteMarkup(order)}</section>${!kitchen?`<section><h3>${icon('package')}${uiMarkup('Remise de commande')}</h3>${contact&&order.type==='livraison'?`<p>${uiMarkup('Livreur :')} ${e(textValue(order.deliveryGuyName,uiText('Non attribué')))}</p>`:''}<dl class="admin-breakdown"><dt data-ui-copy="Total enregistré">Total enregistré</dt><dd>${money(order)}</dd><dt data-ui-copy="Paiement">Paiement</dt><dd data-ui-copy="Non vérifié">Non vérifié</dd></dl></section>`:''}<section><h3>${icon('clock')}${uiMarkup('Historique enregistré')}</h3><ul class="order-timeline">${milestones.map(entry=>`<li><span>${uiMarkup(entry.label)}</span><time>${e(clock(entry.date,true))}</time></li>`).join('')}</ul><p class="orders-muted" data-ui-copy="Seules les heures enregistrées sont affichées. Aucune durée de cuisson ou preuve d’encaissement n’est déduite.">Seules les heures enregistrées sont affichées. Aucune durée de cuisson ou preuve d’encaissement n’est déduite.</p></section>`;
         if(contact&&order.type==='livraison'&&order.status==='en_livraison'){
             const section=document.createElement('section');section.innerHTML=`<h3>${icon('truck')}${uiMarkup('Attribution au livreur')}</h3><p role="status">${e(uiText(driverError||(!driverLoaded?'Chargement des livreurs…':'Les attributions précédentes ne constituent pas un historique audité.')))}</p><label for="delivery-assignee" data-ui-copy="Livreur">Livreur</label><select id="delivery-assignee" class="admin-button w-full" ${!driverLoaded||assignmentBusy?'disabled':''}><option value="" data-ui-copy="Sans livreur">Sans livreur</option>${deliveryDrivers.map(driver=>`<option value="${e(driver.id)}" ${order.deliveryGuyId===driver.id?'selected':''}>${e(driver.name||uiText('Livreur'))}</option>`).join('')}</select><button id="delivery-assign" class="admin-button primary" ${!driverLoaded||assignmentBusy||!canAct()||detailCached||!!detailError?'disabled':''}>${assignmentBusy?uiMarkup('Enregistrement…'):uiMarkup('Enregistrer l’attribution')}</button>`;
             const select=section.querySelector('select');
@@ -182,7 +208,6 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
                 try{await assignments.assign({id:order.id,driverId,expected});if(version===epoch)toast('Attribution enregistrée.');}catch(error){if(version===epoch){driverError=error.message;toast(error.message,'error');}}finally{assignmentBusy=false;if(version===epoch&&dialog.open)renderDetail();}
             };
         }
-        $('order-detail-body').insertAdjacentHTML('beforeend',contactMarkup(order));
         $('order-detail-actions').innerHTML=`${actionMarkup(order,true)}<button class="admin-button" id="order-print">${icon('printer')}${uiMarkup(kitchen?'Imprimer le bon cuisine':'Imprimer le reçu')}</button>`;
         if(footerFocused) ($('order-detail-actions').querySelector(`[data-transition="${focusedTransition}"]:not(:disabled)`) || $('order-print')).focus({preventScroll:true});
     }
@@ -202,10 +227,14 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
         function loadDriversFor(order) {
             if(requestedDrivers||!canContact()||order.type!=='livraison'||order.status!=='en_livraison')return;
             requestedDrivers=true;
+            if(driversCache && driversCacheEpoch===version && Date.now()-driversCacheAt<60000) {
+                deliveryDrivers=driversCache;driverLoaded=true;renderDetail();return;
+            }
             getDocs(query(collection(db,'users'),where('role','in',['livreur','delivery']),limit(51))).then(snap=>{
             if(request!==driverRequest||version!==epoch||!dialog.open)return;
             if(snap.metadata?.fromCache||snap.docs.length>50)throw Error('Liste des livreurs non confirmée ou trop longue.');
-            deliveryDrivers=snap.docs.map(d=>({...d.data(),id:d.id})).filter(d=>d.disabled!==true&&d.isActive!==false&&!['disabled','inactive'].includes(d.status));driverLoaded=true;renderDetail();
+            deliveryDrivers=snap.docs.map(d=>({...d.data(),id:d.id})).filter(d=>d.disabled!==true&&d.isActive!==false&&!['disabled','inactive'].includes(d.status));
+            driversCache=deliveryDrivers;driversCacheAt=Date.now();driversCacheEpoch=version;driverLoaded=true;renderDetail();
         }).catch(()=>{if(request===driverRequest&&version===epoch&&dialog.open){driverError='Liste indisponible. Vérifiez votre autorisation serveur puis rouvrez ce détail.';renderDetail();}});
         }
         if(selected)loadDriversFor(selected);
@@ -280,6 +309,7 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
         if(!audio || audio.state!=='running' || !sound)return;
         const oscillator=audio.createOscillator(),gain=audio.createGain();oscillator.type='sine';oscillator.frequency.value=660;gain.gain.setValueAtTime(.0001,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.08,audio.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.22);oscillator.connect(gain);gain.connect(audio.destination);oscillator.start();oscillator.stop(audio.currentTime+.24);
     }
+    $('orders-pause').onclick=()=>$('admin-store-status').click();
     $('orders-sound').onclick=async()=>{
         try {if(!sound){const Context=window.AudioContext||window.webkitAudioContext;if(!Context)throw Error();audio ||=new Context();await audio.resume();if(audio.state!=='running')throw Error();}sound=!sound;}
         catch{sound=false;toast('Le son n’est pas disponible. Les alertes visuelles restent actives.','error');}
@@ -303,7 +333,7 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
     $('orders-mode-service').onclick=()=>{kitchen=false;render();};$('orders-mode-kitchen').onclick=()=>{kitchen=true;tab='confirmed';filter.status='all';$('orders-status').value='all';render();};
     $('orders-show-new').onclick=()=>{kitchen=false;filter={search:'',service:'all',status:'all',date:''};$('orders-search').value=$('orders-date').value='';$('orders-service').value=$('orders-status').value='all';newCount=0;$('orders-notification').hidden=true;if(historyLoaded)historyPage(true);setTab('pending');$('list-pending').scrollTop=0;$('order-heading-pending').focus({preventScroll:true});};
     $('orders-history-more').onclick=()=>historyPage();
-    $('order-detail-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{driverRequest++;stopDetail?.();stopDetail=null;selected=null;receipt.replaceChildren();});
+    $('order-detail-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{driverRequest++;stopDetail?.();stopDetail=null;selected=null;detailFingerprint='';receipt.replaceChildren();});
     const click=event=>{
         if(event.target.closest('[data-order-contact]')&&!canContact()){event.preventDefault();render();return;}
         if(event.target.closest('#order-print'))return printSelected();
@@ -318,8 +348,8 @@ export function createOrderWorkspace(root,{session,settings,toast}) {
     window.addEventListener('offline',()=>{if(enabled)render();});window.addEventListener('online',()=>{if(enabled)render();});
     window.addEventListener('bigtac:langchange', () => { if(enabled)render(); });
     return {
-        start(){if(enabled)return;enabled=true;epoch++;config();active=[];historyOrders=[];historyCursor=null;historyLoaded=false;historyBusy=false;historyError='';hasMore=true;failures.clear();newCount=0;$('orders-notification').hidden=true;tracker=new IncomingOrderTracker();threshold=0;try{const saved=Number(localStorage.getItem(`bigtac.order-age.${profile()?.uid}`));if(Number.isInteger(saved)&&saved>=0&&saved<=240)threshold=saved;}catch{}$('orders-threshold').value=threshold;subscribe();timer=setInterval(updateTimers,30000);},
-        stop(){enabled=false;epoch++;stopLive?.();stopLive=null;stopDetail?.();stopDetail=null;clearInterval(timer);timer=null;if(dialog.open)dialog.close();$('order-detail-body').replaceChildren();$('order-detail-actions').replaceChildren();active=[];historyOrders=[];cards.forEach(card=>card.remove());cards.clear();pending.clear();failures.clear();receipt.replaceChildren();sound=false;setUiText($('orders-sound').querySelector('span'), 'Son désactivé');$('orders-sound').setAttribute('aria-pressed','false');if(audio){audio.close().catch(()=>{});audio=null;}},
+        start(){if(enabled)return;enabled=true;epoch++;config();active=[];historyOrders=[];historyCursor=null;historyLoaded=false;historyBusy=false;historyError='';hasMore=true;failures.clear();newCount=0;$('orders-notification').hidden=true;tracker=new IncomingOrderTracker();threshold=DEFAULT_THRESHOLD;try{const saved=Number(localStorage.getItem(`bigtac.order-age.${profile()?.uid}`)??DEFAULT_THRESHOLD);if(Number.isInteger(saved)&&saved>=0&&saved<=240)threshold=saved;}catch{}$('orders-threshold').value=threshold;subscribe();timer=setInterval(updateTimers,30000);},
+        stop(){enabled=false;epoch++;$('admin-app')?.removeAttribute('data-kitchen');stopLive?.();stopLive=null;stopDetail?.();stopDetail=null;clearInterval(timer);timer=null;if(dialog.open)dialog.close();$('order-detail-body').replaceChildren();$('order-detail-actions').replaceChildren();active=[];historyOrders=[];detailFingerprint='';driversCache=null;driversCacheAt=0;cards.forEach(card=>card.remove());cards.clear();pending.clear();failures.clear();receipt.replaceChildren();sound=false;setUiText($('orders-sound').querySelector('span'), 'Son désactivé');$('orders-sound').setAttribute('aria-pressed','false');if(audio){audio.close().catch(()=>{});audio=null;}},
         column:setTab,focusOrder:openDetail,changeStatus, settingsChanged(){if(enabled){const before=timezone;config();if(before!==timezone&&(historyLoaded||historyBusy))historyPage(true);render();}},
     };
 }

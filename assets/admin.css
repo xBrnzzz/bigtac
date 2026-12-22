@@ -29,7 +29,7 @@
     --admin-shadow:var(--shadow-card);
     --admin-card-shadow:var(--admin-shadow);
     --admin-card-hover:var(--shadow-hover);
-    --admin-accent:var(--site-accent,#c84a13);
+    --admin-accent:var(--site-accent,#b8410e);
     --admin-accent-hover:var(--site-accent-hover,#a93b0c);
     --admin-orange-ink:var(--site-admin-accent-ink,#98380f);
     --admin-active:var(--site-admin-accent-tint,#fff0e3);
@@ -448,9 +448,6 @@ html,body { margin:0; height:100%; }
 [dir="rtl"] .admin-sidebar {
     border-right: none;
     border-left: 1px solid var(--admin-line);
-}
-[dir="rtl"] .admin-top-actions {
-    flex-direction: row-reverse;
 }
 [dir="rtl"] .lang-menu {
     right: auto;

@@ -13,7 +13,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/feather-icons"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -150,6 +149,8 @@
     <link rel="stylesheet" href="assets/admin-service-floor.css">
     <link rel="stylesheet" href="assets/admin-theme.css">
     <link rel="stylesheet" href="assets/admin-theme-charbon.css">
+    <link rel="stylesheet" href="assets/admin-frame.css">
+    <link rel="stylesheet" href="assets/admin-comfort.css">
     <script type="module" src="assets/i18n.js"></script>
 </head>
 
@@ -185,7 +186,7 @@
             </div>
             <div class="text-center mb-8">
                 <div class="w-20 h-20 mx-auto mb-4 rounded-2xl overflow-hidden p-1 shadow-md bg-stone-900 flex items-center justify-center">
-                    <img src="assets/logo.png" alt="BIGTAC" class="w-full h-full object-contain" onerror="this.src='assets/snack.png'">
+                    <img src="assets/logo.png" alt="BIGTAC" class="w-full h-full object-contain" onerror="this.src='assets/dish-placeholder.svg'">
                 </div>
                 <h2 class="text-2xl font-black text-slate-900 tracking-tight" data-i18n="admin.login_title">BIGTAC Studio</h2>
                 <p class="text-xs text-slate-400 mt-1 font-semibold uppercase tracking-wider" data-i18n="admin.login_subtitle">Connexion Administration</p>
@@ -199,6 +200,7 @@
                 <div>
                     <label for="password" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5" data-i18n="admin.password">Mot de passe</label>
                     <input type="password" id="password" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none font-semibold text-sm transition" placeholder="••••••••" required autocomplete="current-password">
+                    <button type="button" id="btn-show-password" class="login-show-password" aria-pressed="false" aria-controls="password" data-ui-copy="Afficher le mot de passe">Afficher le mot de passe</button>
                 </div>
                 <button type="submit" id="btn-login-submit" class="w-full py-4 bg-brand-500 hover:bg-brand-600 text-white rounded-xl font-black text-sm shadow-lg shadow-brand-500/25 transition transform active:scale-95 flex items-center justify-center gap-2">
                     <span data-i18n="admin.login_btn">Se Connecter</span>
@@ -271,7 +273,7 @@
 
                 <!-- Unavailable account controls remain disabled and inspectable. -->
                 <details class="admin-team-unavailable">
-                    <summary data-ui-copy="Gestion des comptes indisponible">Gestion des comptes indisponible</summary>
+                    <summary data-ui-copy="Ajouter une personne : pas encore possible ici">Ajouter une personne : pas encore possible ici</summary>
                     <form id="user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
                         <div>
                             <label for="user-name" class="text-[10px] font-black text-slate-400 uppercase mb-1 block" data-ui-copy="Nom Complet">Nom Complet</label>
@@ -470,7 +472,13 @@
         let settingsData = { _unavailable: true };
         let overviewStarted = false;
         let currentView = null;
-        const shell = mountAdminShell();
+        document.getElementById('btn-show-password').onclick = event => {
+            const field = document.getElementById('password'), show = field.type === 'password';
+            field.type = show ? 'text' : 'password';
+            event.currentTarget.setAttribute('aria-pressed', String(show));
+            setUiText(event.currentTarget, show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+        };
+        const shell = mountAdminShell({ pause: minutes => operationsService(orderActor).pause(minutes) });
         const overview = createOverview(document.getElementById('views-container'), view => window.switchView(view), id => orderWorkspace.focusOrder(id));
         const orderWorkspace = createOrderWorkspace(document.getElementById('view-orders'), {
             session:orderActor,
@@ -566,7 +574,7 @@
                 const role = profileRole(profile);
                 if (!role) {
                     cleanSession();
-                    shell.deny(`Aucun profil équipe actif et reconnu pour ce compte (${user.email || user.uid}). Un document dans la collection 'users' avec un rôle valide (admin, manager, caissier, livreur) est requis.`);
+                    shell.deny('Ce compte n’a pas accès au restaurant. Demandez à la personne qui gère votre site de l’activer.');
                     return;
                 }
                 if (currentUser?.role === role) return;
@@ -668,8 +676,12 @@
                 if (!cached) applyAdminPalette(document, config);
                 settingsEditor.update(config,cached); storefrontEditor.update(config,cached); shell.restaurant(config,cached); orderWorkspace.settingsChanged();
                 if (authorized('overview')) {
-                    if (overviewStarted) overview.update(config);
-                    else { overview.start(config); overviewStarted=true; }
+                    if (currentView === 'overview') {
+                        if (overviewStarted) overview.visible(config);
+                        else { overview.start(config); overviewStarted=true; }
+                    } else {
+                        overview.update(config);
+                    }
                 }
             };
             inputs.forEach(input=>input.disabled=true);
@@ -702,14 +714,26 @@
                 saving=true;inputs.forEach(control=>control.disabled=true); setUiText(feedback, 'Enregistrement…');
                 try {
                     await operationsService(orderActor).settings({[field]:checked},{...settingsData,id:'config'});
-                    // Preserve existing closure behavior, with its consequence confirmed above.
+                    // Preserve existing closure behavior, bounded batches with small concurrency.
                     if (field==='isOpen' && !checked) {
-                        const pending=await getDocs(query(collection(db,'orders'),where('status','==','pending')));
-                        if (!authorized('settings') || version!==workVersion) return;
                         const actor=orderActor();
-                        for(const order of pending.docs) {
-                            try { await commitOrderTransition({id:order.id,next:'rejected',expected:'pending',session:actor,currentSession:orderActor}); }
-                            catch(error){if(!['conflict','missing'].includes(error.code))throw error;}
+                        const runPool = async (docs, worker, size = 5) => {
+                            let idx = 0;
+                            const next = async () => {
+                                while (idx < docs.length) {
+                                    const order = docs[idx++];
+                                    try { await worker(order); }
+                                    catch(error){ if(!['conflict','missing'].includes(error.code)) throw error; }
+                                }
+                            };
+                            await Promise.all(Array.from({length: Math.min(size, docs.length)}, next));
+                        };
+                        for (let round = 0; round < 5; round++) {
+                            const pending=await getDocs(query(collection(db,'orders'),where('status','==','pending'),limit(200)));
+                            if (!authorized('settings') || version!==workVersion) return;
+                            if (!pending.docs.length) break;
+                            await runPool(pending.docs, order => commitOrderTransition({id:order.id,next:'rejected',expected:'pending',session:actor,currentSession:orderActor}), 5);
+                            if (pending.docs.length < 200) break;
                         }
                     }
                     if (version!==workVersion) return;
@@ -734,7 +758,8 @@
             if(viewId!=='promotions')promotionsWorkspace.stop();
             currentView=viewId; shell.route(viewId, replaceRoute);
             if (viewId!=='orders') orderWorkspace.stop();
-            if (viewId==='overview') overview.visible();
+            if (viewId!=='overview') overview.pause();
+            if (viewId==='overview') { overviewStarted=true; overview.visible(settingsData._unavailable?undefined:settingsData); }
             if (viewId==='orders') orderWorkspace.start();
             if (viewId==='menu') await menuWorkspace.start();
             if (viewId==='promotions') await loadPromotions();
@@ -862,7 +887,8 @@
             const q = query(
                 collection(db, 'orders'),
                 where('deliveryGuyId', '==', currentUser.uid),
-                where('status', '==', 'en_livraison')
+                where('status', '==', 'en_livraison'),
+                limit(50)
             );
 
             const container=document.getElementById('my-deliveries-list');

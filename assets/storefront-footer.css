@@ -9,8 +9,7 @@
     color:var(--footer-ink);
 }
 .restaurant-footer__inner {
-    max-width:1440px;
-    padding:clamp(40px,5vw,80px) max(var(--app-gutter),5vw) clamp(22px,3vw,46px);
+    padding:clamp(40px,5vw,80px) var(--app-gutter) clamp(22px,3vw,46px);
     margin-inline:auto;
 }
 .restaurant-footer__info {
@@ -23,20 +22,20 @@
 .restaurant-footer h2 {
     max-width:12em;
     margin:0 0 16px;
-    font:800 clamp(40px,5vw,72px)/.98 var(--app-heading);
+    font:800 var(--text-display)/.98 var(--app-heading);
     text-transform:uppercase;
     letter-spacing:-.025em;
 }
 .restaurant-footer h3 {
     color:var(--footer-ink);
     margin:4px 0 12px;
-    font-size:clamp(17px,1.6vw,23px);
+    font-size:var(--text-md);
     line-height:1.2;
     font-weight:650;
 }
 .restaurant-footer address,.restaurant-footer__hours p,.restaurant-footer__hours dl {
     color:var(--footer-muted);
-    font-size:16px;
+    font-size:var(--text-md);
     line-height:1.55;
     font-style:normal;
 }
@@ -60,7 +59,7 @@
 .restaurant-footer .footer-directions {
     margin-block-start:18px;
     padding:10px 17px;
-    border-radius:6px;
+    border-radius:8px;
     background:var(--footer-orange);
     color:#251b15;
 }

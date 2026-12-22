@@ -14,8 +14,31 @@ export function profileRole(profile) {
     return Object.hasOwn(roleViews, role) ? role : null;
 }
 export function mayView(role, view) { return roleViews[role]?.includes(view) === true; }
+const dateKeyFormatters = new Map();
+const hourFormatters = new Map();
+const tzValidCache = new Map();
+function getDateKeyFormatter(timezone) {
+    let fmt = dateKeyFormatters.get(timezone);
+    if (!fmt) {
+        fmt = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' });
+        dateKeyFormatters.set(timezone, fmt);
+    }
+    return fmt;
+}
+function getHourFormatter(timezone) {
+    let fmt = hourFormatters.get(timezone);
+    if (!fmt) {
+        fmt = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hourCycle: 'h23' });
+        hourFormatters.set(timezone, fmt);
+    }
+    return fmt;
+}
 export function reportingTimezone(value) {
-    try { if (typeof value === 'string' && value.trim()) { new Intl.DateTimeFormat('fr-MA', { timeZone: value }).format(); return value; } } catch { /* Invalid configuration uses the documented default. */ }
+    if (typeof value === 'string' && value.trim()) {
+        if (tzValidCache.has(value)) return tzValidCache.get(value) ? value : DEFAULT_TIMEZONE;
+        try { getDateKeyFormatter(value).format(); tzValidCache.set(value, true); return value; }
+        catch { tzValidCache.set(value, false); /* Invalid configuration uses the documented default. */ }
+    }
     return DEFAULT_TIMEZONE;
 }
 export function timestampDate(value) {
@@ -23,8 +46,8 @@ export function timestampDate(value) {
     return date && Number.isFinite(date.getTime()) ? date : null;
 }
 export function dateKey(value, timezone) {
-    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value);
-    return ['year', 'month', 'day'].map(key => parts.find(part => part.type === key).value).join('-');
+    const parts = getDateKeyFormatter(timezone).formatToParts(value);
+    return `${parts.find(part => part.type === 'year').value}-${parts.find(part => part.type === 'month').value}-${parts.find(part => part.type === 'day').value}`;
 }
 export function shiftDay(key, count) { const date = new Date(`${key}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + count); return date.toISOString().slice(0, 10); }
 export function dayStart(key, timezone) {
@@ -40,20 +63,29 @@ export function reportingWindow(now, timezone) {
 }
 export function summarizeOrders(orders, activeOrders, now, timezone) {
     const todayKey = dateKey(now, timezone);
-    const today = orders.filter(order => { const date = timestampDate(order.createdAt); return date && dateKey(date, timezone) === todayKey; });
+    const hourFmt = getHourFormatter(timezone);
+    const hours = Array(24).fill(0), services = { livraison: 0, emporter: 0, sur_place: 0, other: 0 };
+    const days = Array.from({ length: 7 }, (_, i) => ({ key: shiftDay(todayKey, i - 6), count: 0 }));
+    const dayMap = new Map(days.map(day => [day.key, day]));
+    const today = [];
+    for (const order of orders) {
+        const date = timestampDate(order.createdAt);
+        if (!date) continue;
+        const key = dateKey(date, timezone);
+        const day = dayMap.get(key);
+        if (day) day.count++;
+        if (key === todayKey) {
+            today.push(order);
+            hours[Number(hourFmt.format(date))]++;
+            services[Object.hasOwn(services, order.type) ? order.type : 'other']++;
+        }
+    }
     const recorded = today.filter(order => order.status !== 'rejected');
     const validTotal = value => (typeof value === 'number' || typeof value === 'string' && value.trim() !== '') && Number.isFinite(Number(value)) && Number(value) >= 0;
     const invalidTotals = recorded.filter(order => !validTotal(order.total)).length;
     const recordedValue = invalidTotals ? null : recorded.reduce((sum, order) => sum + Math.round(Number(order.total) * 100), 0) / 100;
-    const hours = Array(24).fill(0), services = { livraison: 0, emporter: 0, sur_place: 0, other: 0 };
-    const days = Array.from({ length: 7 }, (_, i) => ({ key: shiftDay(todayKey, i - 6), count: 0 }));
     const productMap = new Map();
     let invalidQuantities = 0;
-    for (const order of orders) { const date = timestampDate(order.createdAt); if (!date) continue; const day = days.find(day => day.key === dateKey(date, timezone)); if (day) day.count++; }
-    for (const order of today) {
-        const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hourCycle: 'h23' }).format(timestampDate(order.createdAt)));
-        hours[hour]++; services[Object.hasOwn(services, order.type) ? order.type : 'other']++;
-    }
     for (const order of recorded) {
         if (!Array.isArray(order.items) || !order.items.length) { invalidQuantities++; continue; }
         for (const item of order.items) {

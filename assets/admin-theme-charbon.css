@@ -195,8 +195,9 @@
     border-radius:999px; background:#ffffff12; color:var(--ch-soft-ink);
 }
 :root[data-site-theme="charbon"] #view-orders .order-age:is([data-age-tone=soon],[data-age-tone=late]) {
-    background:color-mix(in srgb,var(--ch-accent) 20%,transparent); color:#ff8e9c;
+    background:var(--order-soon); color:var(--order-soon-ink);
 }
+:root[data-site-theme="charbon"] #view-orders .order-age[data-age-tone=late] { background:var(--order-late); color:var(--order-late-ink); }
 :root[data-site-theme="charbon"] #view-orders :is(.order-ticket-time,.order-ticket-context) { background:transparent; --ticket-ink:var(--ch-soft-ink); color:var(--ch-soft-ink); }
 :root[data-site-theme="charbon"] #view-orders .order-ticket-footer { border-color:#ffffff12; }
 :root[data-site-theme="charbon"] #view-orders .order-actions .admin-button { border-radius:14px; }
@@ -300,7 +301,7 @@
     & :is(.admin-store-status,#admin-connection,.admin-preview,.admin-profile-button,#admin-more-button,#adminLangSelector > button) { border-color:var(--ch-line); }
     & #view-orders .order-card, & #view-menu #items-grid .menu-product { background:var(--ch-glass); }
     & #view-orders .order-card { box-shadow:var(--ch-shadow)!important; }
-    & #view-orders .order-age:is([data-age-tone=soon],[data-age-tone=late]) { color:#83132a; }
+    & #view-menu #items-grid .menu-product .menu-stock[aria-checked="true"] { color:#14532d; }
     & .orders-mode button[aria-pressed=true] { color:#fff; }
 }
 
@@ -775,6 +776,21 @@
     grid-area:detail; display:grid; place-items:center; width:46px; height:46px; border:1px solid var(--ch-line)!important; border-radius:14px; background:var(--ch-faint)!important; color:var(--ch-ink);
 }
 :root[data-site-theme="charbon"] #view-orders[data-tab="all"] .order-actions .admin-button.primary svg { display:none; }
+/* In a narrow column "Accepter en cuisine" takes a full row, with refuse and details below it. */
+:root[data-site-theme="charbon"] #view-orders .order-card { container-type:inline-size; }
+@container (max-width:210px) {
+    :root[data-site-theme="charbon"] #view-orders .order-open strong { font-size:19px; }
+    :root[data-site-theme="charbon"] #view-orders .order-age { padding:4px 7px; font-size:11px; }
+}
+@container (max-width:290px) {
+    :root[data-site-theme="charbon"] #view-orders .order-ticket-footer:has(.order-reject) {
+        grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"handoff handoff" "accept accept" "reject detail";
+    }
+    :root[data-site-theme="charbon"] #view-orders .order-ticket-footer:has(.order-reject) .order-actions { display:contents; }
+    :root[data-site-theme="charbon"] #view-orders .order-ticket-footer:has(.order-reject) .order-actions .primary { grid-area:accept; }
+    :root[data-site-theme="charbon"] #view-orders .order-ticket-footer:has(.order-reject) :is(.order-actions .order-reject,.order-detail-link) { width:100%; }
+    :root[data-site-theme="charbon"] #view-orders .order-ticket-footer .order-reject { grid-area:reject; }
+}
 
 /* ---------- Charbon Menu, as in the prototype ---------- */
 @media (min-width:768px) {

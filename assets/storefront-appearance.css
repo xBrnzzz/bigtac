@@ -1,6 +1,6 @@
 :root {
-    --app-accent:var(--site-accent,#c84a13);
-    --app-accent-hover:var(--site-accent-hover,#a93b0c);
+    --app-accent:var(--site-accent,#b8410e);
+    --app-accent-hover:var(--site-accent-hover,#96340a);
     --app-on-accent:var(--site-accent-ink,#fff);
     --app-bg:var(--site-background,#fbf8f3);
     --app-surface:var(--site-surface,#fffdfa);
@@ -31,7 +31,7 @@
 /* The menu search has its own clear button; hide the browser's built-in one so there is only one. */
 #menuSearch::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; display:none; }
 /* Elements that exist only for a theme's own layout (assets/theme-*.css). */
-:root:not([data-site-theme="charbon"]) .theme-only { display:none!important; }
+:root:not([data-site-theme="charbon"]) :is(.theme-only,.product-card__soldout) { display:none!important; }
 :root {
     --app-tint-ink:var(--site-tint-ink,#98380f);
     --site-tint-ink:color-mix(in srgb,var(--site-accent) 35%,#000);
@@ -52,7 +52,7 @@
     color:var(--app-ink);
 }
 #hero {
-    --poster-orange:var(--site-hero,#ff762e);
+    --poster-orange:var(--site-hero,#e85c14);
     --poster-ink:var(--site-hero-ink,#281a14);
     --poster-paper:var(--site-hero-ink,#fff6de);
     --hero-button-background:var(--site-hero-ink,#281a14);
@@ -70,13 +70,15 @@
 .hero-links a { max-width:100%; }
 .glovo-button {
     display:inline-flex; align-items:center; justify-content:center; gap:8px;
-    min-height:46px; padding:10px 14px; border-radius:6px; font-size:14px; font-weight:700;
+    min-height:46px; padding:10px 14px; border-radius:8px; font-size:var(--text-sm); font-weight:700;
     background:var(--site-glovo,#ffc244); color:var(--site-glovo-ink,#211b12);
 }
 .glovo-button[hidden] { display:none; }
 .glovo-button:focus-visible { outline-color:currentColor; outline-offset:-4px; }
 .glovo-button:hover { text-decoration:underline; text-underline-offset:3px; }
 .glovo-button svg,.glovo-button i { width:16px; height:16px; }
+/* In the banner Glovo stays a quiet link, so ordering here is the one clear button; the footer keeps the owner's colour. */
+#hero .glovo-button { padding-inline:12px; background:transparent; color:var(--poster-ink); font-weight:600; text-decoration:underline; text-underline-offset:4px; }
 .restaurant-footer {
     background:var(--site-footer,#221d19);
     --footer-ink:var(--site-footer-ink,#fff5e9);
@@ -95,6 +97,10 @@
 #promotionsGrid .product-card__body::before,#promotionsGrid .product-card__body::after { background:var(--site-footer,#2e211c); }
 #promotionsGrid .product-card__choose { background:var(--site-accent,#b83c09); color:var(--site-accent-ink,#fff); }
 #promotionsGrid .product-card__choose:hover { background:var(--site-accent-hover,#913006); }
+/* At night the offer ticket is a dark surface like every other card. */
+:root.dark #promotionsGrid .product-card { background:var(--app-surface); color:var(--app-ink); }
+:root.dark #promotionsGrid :is(.product-card__description,.product-card__price small) { color:var(--app-muted); }
+:root.dark #promotionsGrid .product-card__footer { border-color:var(--app-line); }
 @media(max-width:700px) {
     #hero>img,[dir=rtl] #hero>img { object-position:var(--site-photo-x,50%) 52%; }
     .hero-links { margin-top:12px; }
