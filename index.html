@@ -579,7 +579,7 @@
 
     <!-- MAIN JAVASCRIPT MODULE -->
     <script type="module">
-        import { db, collection, getDocs, getDoc, query, where, orderBy, setDoc, serverTimestamp, doc, onSnapshot } from './firebase-config.js';
+        import { db, collection, getDocs, getDoc, query, orderBy, setDoc, serverTimestamp, doc, onSnapshot } from './firebase-config.js';
 
         import {available as menuAvailable,listed as menuListed,categoryFor,cartMenuIssue,fingerprint as menuFingerprint} from './assets/menu-model.js';
         import { buildCustomizationSteps, choiceRules, selectionIssue, customizationPrice, cartSelections, cartChoiceSelections, optionSnapshot, moneyCents } from './assets/customization.js';
@@ -944,7 +944,7 @@
         function fetchItems() {
             stopMenuItems?.();itemsReady=false;
             return new Promise(resolve=>{
-                stopMenuItems=onSnapshot(query(collection(db,'menuItems'),where('isVisible','==',true),orderBy('order','asc')),snapshot=>{
+                stopMenuItems=onSnapshot(query(collection(db,'menuItems'),orderBy('order','asc')),snapshot=>{
                     rawMenuItems=[];snapshot.forEach(row=>rawMenuItems.push({...row.data(),id:row.id}));
                     rawMenuItems.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
                     itemsReady=!snapshot.metadata?.fromCache;applyLiveCatalog();resolve();
