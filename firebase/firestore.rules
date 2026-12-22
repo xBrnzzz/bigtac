@@ -1,0 +1,81 @@
+// BIGTAC production rules, to publish together with the server checkout (placeOrder).
+// Orders are created only by the server, which bypasses these rules. See README.md.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Staff access always depends on an active users/{uid} profile, never on being signed in alone.
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function active() {
+      return request.auth != null
+        && profile().get('disabled', false) != true
+        && profile().get('isActive', true) != false
+        && !(profile().get('status', '') in ['disabled', 'inactive']);
+    }
+    function role() { return profile().get('role', '').trim().lower(); }
+    function isAdmin() { return active() && role() == 'admin'; }
+    function isManager() { return active() && role() in ['admin', 'manager']; }
+    function isOrderStaff() { return active() && role() in ['admin', 'manager', 'caissier']; }
+    function isDriver() { return active() && role() in ['livreur', 'delivery']; }
+    function changedKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // Catalogue: everyone reads, managers change.
+    match /menuItems/{id} { allow read: if true; allow write: if isManager(); }
+    match /categories/{id} { allow read: if true; allow write: if isManager(); }
+    match /promotions/{id} { allow read: if true; allow write: if isManager(); }
+    match /modifierGroups/{id} { allow read, write: if isManager(); }
+
+    // Only the public configuration document is readable by customers.
+    match /settings/{id} {
+      allow get: if id == 'config' || isManager();
+      allow list, create, update: if isManager();
+    }
+
+    // Accounts are never created, promoted or disabled from a browser.
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow read: if isAdmin() || (isManager() && resource.data.role in ['livreur', 'delivery']);
+    }
+
+    match /orders/{id} {
+      function ownDelivery() {
+        return isDriver()
+          && resource.data.deliveryGuyId == request.auth.uid
+          && resource.data.status == 'en_livraison';
+      }
+      function nextStatus() {
+        return changedKeys().hasOnly(['status'])
+          && ((resource.data.status == 'pending' && request.resource.data.status in ['confirmed', 'rejected'])
+            || (resource.data.status == 'confirmed' && request.resource.data.status == 'en_livraison')
+            || (resource.data.status == 'en_livraison' && request.resource.data.status == 'delivered'));
+      }
+      function activeDriver(uid) {
+        let target = get(/databases/$(database)/documents/users/$(uid)).data;
+        return target.role in ['livreur', 'delivery']
+          && target.get('disabled', false) != true
+          && target.get('isActive', true) != false
+          && !(target.get('status', '') in ['disabled', 'inactive']);
+      }
+      function assignment() {
+        return changedKeys().hasOnly(['deliveryGuyId', 'deliveryGuyName'])
+          && resource.data.type == 'livraison'
+          && resource.data.status == 'en_livraison'
+          && (request.resource.data.deliveryGuyId == null || activeDriver(request.resource.data.deliveryGuyId));
+      }
+      function driverCompletion() {
+        return changedKeys().hasOnly(['status', 'deliveredAt'])
+          && request.resource.data.status == 'delivered'
+          && request.resource.data.deliveredAt == request.time;
+      }
+      allow read: if isOrderStaff() || ownDelivery();
+      allow update: if (isOrderStaff() && nextStatus())
+        || (isManager() && assignment())
+        || (ownDelivery() && driverCompletion());
+      // No delete: order history is permanent.
+    }
+
+    // Customer tracking: status only, no personal details. The random ID is the secret.
+    match /orderTracking/{token} { allow get: if true; }
+
+    // Everything not listed above is refused.
+  }
+}

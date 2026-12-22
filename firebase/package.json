@@ -1,0 +1,12 @@
+{
+  "name": "bigtac-backend",
+  "private": true,
+  "description": "Local tools for testing and publishing the Firebase rules and functions. Not used by the website.",
+  "scripts": {
+    "test": "node functions/sync-shared.mjs && firebase emulators:exec --project demo-bigtac --only auth,firestore,functions \"node ../tests/backend-emulator.mjs && node ../tests/backend-e2e.mjs\""
+  },
+  "devDependencies": {
+    "firebase": "10.8.0",
+    "firebase-tools": "^15.40.0"
+  }
+}

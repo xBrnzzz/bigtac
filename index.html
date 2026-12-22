@@ -389,7 +389,7 @@
                                 <span data-i18n="checkout.name_label">Votre nom</span>
                                 <span data-i18n="modal.required">obligatoire</span>
                             </label>
-                            <input id="customerName" name="name" type="text" autocomplete="name" placeholder="Ex. Amine Bennani" required minlength="2" aria-describedby="nameError" data-i18n-placeholder="checkout.name_placeholder">
+                            <input id="customerName" name="name" type="text" autocomplete="name" placeholder="Ex. Amine Bennani" required minlength="2" maxlength="120" aria-describedby="nameError" data-i18n-placeholder="checkout.name_placeholder">
                             <p id="nameError" class="field-error hidden" role="alert" data-i18n="checkout.name_error">Indiquez un nom d’au moins 2 caractères.</p>
                         </div>
                         <div class="field">
@@ -405,7 +405,7 @@
                                 <span data-i18n="checkout.note_label">Une précision ?</span>
                                 <span data-i18n="modal.optional">facultatif</span>
                             </label>
-                            <textarea id="customerNote" name="note" rows="3" placeholder="Sans oignon, adresse précise, sonnette…" data-i18n-placeholder="checkout.note_placeholder"></textarea>
+                            <textarea id="customerNote" name="note" rows="3" maxlength="1000" placeholder="Sans oignon, adresse précise, sonnette…" data-i18n-placeholder="checkout.note_placeholder"></textarea>
                             <p class="help-text" data-i18n="checkout.note_allergy">Pour une allergie, contactez aussi le restaurant.</p>
                         </div>
                     </div>
@@ -497,7 +497,7 @@
                             <span data-i18n="delivery.address_label">Adresse exacte de livraison</span>
                             <span data-i18n="delivery.address_sub">confirmée par téléphone</span>
                         </label>
-                        <textarea id="customerAddress" name="address" rows="3" placeholder="Quartier, rue, N° d'immeuble, résidence, étage, repère…" data-i18n-placeholder="delivery.address_placeholder"></textarea>
+                        <textarea id="customerAddress" name="address" rows="3" maxlength="1900" placeholder="Quartier, rue, N° d'immeuble, résidence, étage, repère…" data-i18n-placeholder="delivery.address_placeholder"></textarea>
                     </div>
                 </div>
                 <footer class="sheet-footer">
@@ -547,7 +547,7 @@
                             <span data-i18n="summary.table_number">Numéro de table</span>
                             <span data-i18n="modal.optional">facultatif</span>
                         </label>
-                        <input id="tableNumberInput" type="text" placeholder="Ex. 4" style="padding: 8px 12px; font-size: 14px; border-radius: 12px;" data-i18n-placeholder="summary.table_placeholder">
+                        <input id="tableNumberInput" type="text" maxlength="30" placeholder="Ex. 4" style="padding: 8px 12px; font-size: 14px; border-radius: 12px;" data-i18n-placeholder="summary.table_placeholder">
                     </div>
                     <section class="summary-order" aria-labelledby="summary-order-title">
                         <h3 id="summary-order-title" data-i18n="summary.your_meal">Votre repas</h3>
@@ -579,9 +579,10 @@
 
     <!-- MAIN JAVASCRIPT MODULE -->
     <script type="module">
-        import { db, collection, getDocs, getDoc, query, orderBy, setDoc, serverTimestamp, doc, onSnapshot } from './firebase-config.js';
+        import { db, collection, getDocs, query, orderBy, doc, onSnapshot, placeOrder } from './firebase-config.js';
 
         import {available as menuAvailable,listed as menuListed,categoryFor,cartMenuIssue,fingerprint as menuFingerprint} from './assets/menu-model.js';
+        import { buildOrderRequest, deliveryFee } from './assets/order-request.js';
         import { buildCustomizationSteps, choiceRules, selectionIssue, customizationPrice, cartSelections, cartChoiceSelections, optionSnapshot, moneyCents } from './assets/customization.js';
         import {promotionState,orderingAvailable,safeURL,compareOfferOrder} from './assets/operations-model.js';
         import { setupCarousel } from './assets/carousels.js';
@@ -627,7 +628,6 @@
         let selectedZoneId = null;
         let lastPromoTickKey = '';
         let pendingOrderMem = null;
-        const SHORT_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         const PENDING_ORDER_KEY = 'bigtacPendingOrder';
         const LAST_COMMITTED_ORDER_KEY = 'bigtacLastOrder';
         const storageGet = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -638,15 +638,10 @@
             if (!raw) return null;
             try { return JSON.parse(raw); } catch { return null; }
         }
-        function generateShortId(length = 6) {
-            const bytes = new Uint8Array(length);
-            if (globalThis.crypto?.getRandomValues) crypto.getRandomValues(bytes);
-            else for (let i = 0; i < length; i++) bytes[i] = Math.floor(Math.random() * 256);
-            return Array.from(bytes, b => SHORT_ID_ALPHABET[b & 31]).join('');
-        }
-        function generateOrderDocId() {
-            if (globalThis.crypto?.randomUUID) return `ord-${crypto.randomUUID()}`;
-            return `ord-${Date.now().toString(36)}-${generateShortId(8).toLowerCase()}`;
+        // Known only to this browser and the server: it identifies retries of the same order.
+        function generateRequestKey() {
+            if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+            return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
         }
         function orderPayloadFingerprint(items, data) {
             return JSON.stringify({
@@ -682,7 +677,7 @@
         const urlParams = new URLSearchParams(window.location.search);
         const urlTable = (urlParams.get('table') || urlParams.get('t') || '').trim();
         if (urlTable) {
-            const cleanTable = urlTable.replace(/^table\s*/i, '');
+            const cleanTable = urlTable.replace(/^table\s*/i, '').slice(0, 30);
             checkoutData.tableNumber = cleanTable;
             const notice = document.getElementById('tableNotice');
             const noticeNum = document.getElementById('tableNoticeNumber');
@@ -1579,8 +1574,7 @@
                 showToast(t('delivery.address_error'), 'error');
                 return;
             }
-            const fee = typeof appConfig.deliveryPrice === 'number' ? appConfig.deliveryPrice : 4;
-            checkoutData.deliveryPrice = fee;
+            checkoutData.deliveryPrice = deliveryFee(appConfig);
             checkoutData.address = address;
             checkoutData.location = `Livraison: ${address}`;
             populateSummary('livraison');
@@ -1683,113 +1677,32 @@
                 return;
             }
 
-            // STANDARD FIRESTORE ORDER SUBMISSION (deterministic idempotency, never overwrites existing orders)
-            const orderFingerprint = orderPayloadFingerprint(cart, checkoutData);
-            let totalCents = 0;
+            // SERVER CHECKOUT: the server prices and saves the order. The same request key always returns the same order.
+            let committed = null;
             try {
-                totalCents = cart.reduce((acc, i) => acc + moneyCents(i.totalPrice), 0);
-                if (checkoutData.type === 'livraison') totalCents += moneyCents(checkoutData.deliveryPrice);
-                total = totalCents / 100;
-            } catch {
-                showToast(t('cart.invalid_amount'), 'error');
-                orderSubmitting = false;
-                if (btn) {
-                    btn.disabled = !storeAvailable()||!orderingAvailable(appConfig,checkoutData.type);
-                    btn.innerHTML = `<span data-i18n="summary.finalize">${t('summary.finalize')}</span>`;
-                }
-                return;
-            }
-
-            let committedId = null;
-            let committedShortId = null;
-            let recoveredExisting = false;
-            try {
-                const outcome = await withOrderSubmitLock(async () => {
+                const orderFingerprint = orderPayloadFingerprint(cart, checkoutData);
+                committed = await withOrderSubmitLock(async () => {
                     const lastCommitted = readJsonStorage(LAST_COMMITTED_ORDER_KEY);
-                    if (lastCommitted && lastCommitted.fingerprint === orderFingerprint && Date.now() - (lastCommitted.ts || 0) < 300000) {
-                        return { id: lastCommitted.id, shortId: lastCommitted.shortId, recovered: true };
+                    if (lastCommitted?.trackingId && lastCommitted.fingerprint === orderFingerprint && Date.now() - (lastCommitted.ts || 0) < 300000) {
+                        return { ...lastCommitted, recovered: true };
                     }
-                    const latestCartRaw = storageGet('bigtacCart');
                     let pending = readPendingOrder();
-                    if (pending && pending.fingerprint === orderFingerprint && pending.committed) {
-                        return { id: pending.id, shortId: pending.shortId, recovered: true };
-                    }
-                    if (latestCartRaw === '[]' && pending && pending.fingerprint === orderFingerprint) {
-                        const existingId = storageGet('activeOrderId') || pending.id;
-                        return { id: existingId, shortId: pending.shortId, recovered: true };
-                    }
                     if (!pending || pending.fingerprint !== orderFingerprint) {
-                        pending = { id: generateOrderDocId(), shortId: generateShortId(6), fingerprint: orderFingerprint, attempted: false, committed: false, ts: Date.now() };
+                        pending = { id: generateRequestKey(), fingerprint: orderFingerprint };
                         savePendingOrder(pending);
                     }
-                    const orderRef = doc(db, 'orders', pending.id);
-                    // On any retry (lost ACK, reload mid-submit, storage error, or non-locked race), check before writing so we NEVER overwrite an existing order.
-                    if (pending.attempted) {
-                        const existing = await getDoc(orderRef);
-                        if (existing.exists()) {
-                            const rec = { id: pending.id, shortId: existing.data()?.shortId || pending.shortId, fingerprint: orderFingerprint, attempted: true, committed: true, ts: Date.now() };
-                            savePendingOrder(rec);
-                            storageSet(LAST_COMMITTED_ORDER_KEY, JSON.stringify({ id: rec.id, shortId: rec.shortId, fingerprint: orderFingerprint, ts: rec.ts }));
-                            storageSet('activeOrderId', rec.id);
-                            storageSet('bigtacCart', '[]');
-                            return { id: rec.id, shortId: rec.shortId, recovered: true };
-                        }
-                    }
-                    const orderData = {
-                        shortId: pending.shortId,
-                        idempotencyKey: pending.id,
-                        customer: {
-                            name: checkoutData.name,
-                            phone: checkoutData.phone,
-                            address: checkoutData.address || "",
-                            note: checkoutData.note || ""
-                        },
-                        address: checkoutData.address || "",
-                        tableNumber: checkoutData.tableNumber || "",
-                        table: checkoutData.tableNumber || "",
-                        items: cart.map(item => ({
-                            name: item.name,
-                            qty: item.qty,
-                            price: item.totalPrice,
-                            options: [
-                                ...(item.selectedOptions || []).map(o => o.name),
-                                ...(item.supplements || []).map(s => s.name)
-                            ]
-                        })),
-                        total: total,
-                        type: checkoutData.type,
-                        location: checkoutData.location,
-                        status: 'pending',
-                        createdAt: serverTimestamp()
-                    };
-                    pending = { ...pending, attempted: true, ts: Date.now() };
-                    savePendingOrder(pending);
-                    let recovered = false;
-                    try {
-                        await setDoc(orderRef, orderData);
-                    } catch (writeErr) {
-                        if (writeErr?.code === 'already-exists') recovered = true;
-                        else throw writeErr;
-                    }
-                    // Persist completion atomically inside the lock (swallowing storage errors so commit is never reported as failed).
-                    const ts = Date.now();
-                    savePendingOrder({ id: pending.id, shortId: pending.shortId, fingerprint: orderFingerprint, attempted: true, committed: true, ts });
-                    storageSet(LAST_COMMITTED_ORDER_KEY, JSON.stringify({ id: pending.id, shortId: pending.shortId, fingerprint: orderFingerprint, ts }));
-                    storageSet('activeOrderId', pending.id);
+                    const { shortId, trackingId } = await placeOrder(buildOrderRequest({
+                        requestKey: pending.id, cart, checkout: checkoutData, items: rawMenuItems, promotions: rawPromotions
+                    }));
+                    // Persist completion inside the lock (storage errors are swallowed so a saved order is never reported as failed).
+                    storageSet(LAST_COMMITTED_ORDER_KEY, JSON.stringify({ shortId, trackingId, fingerprint: orderFingerprint, ts: Date.now() }));
+                    storageSet('activeOrderId', trackingId);
                     storageSet('bigtacCart', '[]');
-                    storageRemove(PENDING_ORDER_KEY);
-                    return { id: pending.id, shortId: pending.shortId, recovered };
+                    savePendingOrder(null);
+                    return { shortId, trackingId, recovered: false };
                 });
-                committedId = outcome.id;
-                committedShortId = outcome.shortId;
-                recoveredExisting = outcome.recovered;
             } catch (error) {
-                console.error("Order error:", error);
-                const submissionError = document.getElementById('orderSubmissionError');
-                submissionError.dataset.i18n='order.error';
-                submissionError.textContent = t('order.error');
-                submissionError.classList.remove('hidden');
-                showToast(t('order.connection_error'), "error");
+                showOrderRefusal(error);
             } finally {
                 orderSubmitting=false;
                 if (btn) {
@@ -1799,20 +1712,43 @@
             }
 
             // Post-commit UI cleanup runs outside submission try/catch so storage errors never cause fake failure + duplicate retries.
-            if (committedId) {
-                storageSet('activeOrderId', committedId);
+            if (committed) {
+                storageSet('activeOrderId', committed.trackingId);
                 cart = [];
                 storageSet('bigtacCart', '[]');
-                storageRemove(PENDING_ORDER_KEY);
-                pendingOrderMem = null;
                 updateCartUI();
                 closeModalAnimation('summaryModal');
-                initOrderTracker(committedId);
-                showToast(recoveredExisting
-                    ? uiText('Commande #{id} déjà enregistrée !', { id: committedShortId })
-                    : t('order.sent', '', { id: committedShortId }), 'success');
+                initOrderTracker(committed.trackingId);
+                showToast(committed.recovered
+                    ? uiText('Commande #{id} déjà enregistrée !', { id: committed.shortId })
+                    : t('order.sent', '', { id: committed.shortId }), 'success');
             }
         };
+
+        // The server gives a reason when it refuses an order; anything else is a connection problem and safe to retry.
+        const REFUSAL_COPY = { 'price-changed': 'order.price_changed', 'item-changed': 'order.item_changed', 'item-unavailable': 'order.item_unavailable', 'closed': 'service.unavailable', 'too-many-orders': 'order.too_many', 'invalid': 'order.invalid' };
+        function showOrderRefusal(error) {
+            const reason = error?.details?.reason;
+            if (!reason) console.error('Order error:', error);
+            if (reason === 'price-changed') applyServerPrices(error.details);
+            const key = REFUSAL_COPY[reason] || 'order.error';
+            const box = document.getElementById('orderSubmissionError');
+            box.dataset.i18n = key;
+            box.textContent = t(key);
+            box.classList.remove('hidden');
+            showToast(t(REFUSAL_COPY[reason] || 'order.connection_error'), 'error');
+        }
+        // Shows the real prices. Nothing is ordered until the customer confirms them.
+        function applyServerPrices({ lines, deliveryFeeCents }) {
+            lines.forEach((line, index) => {
+                cart[index].totalPrice = line.totalCents / 100;
+                cart[index].unitBasePrice = line.basePrice;
+            });
+            checkoutData.deliveryPrice = deliveryFeeCents / 100;
+            storageSet('bigtacCart', JSON.stringify(cart));
+            updateCartUI();
+            populateSummary(checkoutData.type, false);
+        }
 
         let trackerLastStatus = null;
         function initOrderTracker(explicitId = null) {
@@ -1823,8 +1759,17 @@
             const status = document.getElementById('trackerStatus');
             const icon = document.getElementById('trackerIcon');
             const bar = document.getElementById('trackerBar');
+            if (!activeId.startsWith('trk-')) {
+                // Placed before private tracking existed: its order document is no longer readable by customers.
+                tracker.classList.remove('hidden');
+                document.body.classList.add('has-tracker');
+                document.getElementById('trackerId').textContent = '';
+                document.getElementById('trackerRetry').classList.add('hidden');
+                status.textContent = t('tracker.legacy');
+                return;
+            }
             let unsub = null;
-            unsub = onSnapshot(doc(db, 'orders', activeId), {
+            unsub = onSnapshot(doc(db, 'orderTracking', activeId), {
                 next: snapshot => {
                     if (!snapshot.exists()) {
                         if (unsub) { unsub(); if (activeOrderUnsubscribe === unsub) activeOrderUnsubscribe = null; }

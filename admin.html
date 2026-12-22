@@ -905,7 +905,7 @@
                             ${address?`<p class="driver-address">${escapeOrderText(address)}</p>`:''}
                         </div>
                         <dl><div><dt>${label('total')}</dt><dd>${escapeOrderText(uiText(orderAmount(order.total)))}</dd></div>
-                            <div><dt>${label('fee')}</dt><dd>${escapeOrderText(orderAmount(getDeliveryPrice(order.location)))}</dd></div></dl>
+                            <div><dt>${label('fee')}</dt><dd>${escapeOrderText(orderAmount(typeof order.deliveryFee==='number'?order.deliveryFee:getDeliveryPrice(order.location)))}</dd></div></dl>
                         ${phone||map?`<div class="driver-contacts">
                             ${phone?`<a href="tel:${escapeOrderText(phone)}">${adminIcon('phone')}${label('call')}</a><a href="https://wa.me/${phone.slice(1)}" target="_blank" rel="noopener noreferrer">${adminIcon('message')}WhatsApp</a>`:''}
                             ${map?`<a href="${escapeOrderText(map.url)}" target="_blank" rel="noopener noreferrer">${adminIcon('pin')}${label('open_gps')}</a>`:''}

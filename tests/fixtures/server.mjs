@@ -33,6 +33,13 @@ export async function startFixtureServer(port = 0) {
             response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
             return response.end(fs.readFileSync(path.join(directory, 'firebase.js')));
         }
+        // The fixtures price orders with the real server code and the shared modules it copies from assets/.
+        if (pathname === '/fixture-functions/order-core.js' || /^\/fixture-functions\/shared\/[a-z0-9-]+\.js$/.test(pathname)) {
+            const file = pathname.endsWith('/order-core.js') ? path.join(root, 'firebase/functions/order-core.js') : path.join(root, 'assets', path.basename(pathname));
+            if (!fs.existsSync(file)) { response.writeHead(404); return response.end(); }
+            response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+            return response.end(fs.readFileSync(file));
+        }
         const relative = pathname === '/' ? 'index.html' : pathname.slice(1);
         if (relative !== 'index.html' && !relative.startsWith('assets/')) {
             response.writeHead(404); return response.end();

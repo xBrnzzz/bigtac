@@ -7,3 +7,9 @@ test_*.png
 Thumbs.db
 bigtac-2/
 
+
+# Copied from assets/ by firebase/functions/sync-shared.mjs
+firebase/functions/shared/
+
+# Local emulator logs
+*-debug.log

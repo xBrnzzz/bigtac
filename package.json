@@ -18,7 +18,8 @@
     "test:visual-refinement": "node tests/visual-refinement.mjs",
     "test:editors": "node tests/editor-experience.mjs",
     "test:rush": "node tests/rush-load.mjs --quick",
-    "test:rush:full": "node tests/rush-load.mjs"
+    "test:rush:full": "node tests/rush-load.mjs",
+    "test:backend": "npm --prefix firebase test"
   },
   "dependencies": {
     "playwright": "^1.64.1"
