@@ -585,8 +585,8 @@
     margin-top:var(--dish-rise);
     & .product-card__media { margin-top:calc(-1 * var(--dish-rise) - 10px); overflow:visible; background:none; }
     & .product-card__media::after { content:none; }
-    & .product-card__media img { object-position:center bottom; }
-    & .product-card__media:not([data-cutout="true"]) img { inset:0 8%; width:84%; border-radius:16px; object-position:center; }
+    & .product-card__media img { padding:1%; object-fit:contain; object-position:center bottom; border-radius:0; }
+    & .product-card__media[data-cutout="false"] img { inset:0 8%; width:84%; padding:0; object-fit:cover; object-position:center; border-radius:16px; }
 }
 @media (max-width:767px) {
     :root[data-site-theme="charbon"] #menuContent .store-product-grid>.product-card:not(:only-child) {
