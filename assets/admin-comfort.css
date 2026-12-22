@@ -164,7 +164,7 @@
 @media (max-width:767px) { :root[data-site-theme=charbon]:root #view-menu #items-grid .menu-product .menu-stock { margin:0 2px 0 0; padding-inline:7px; } }
 
 /* ---------- Sign-in ---------- */
-.login-show-password { min-height:44px; margin-top:2px; border:0; background:none; color:var(--admin-text); font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+#login-section .login-show-password { min-height:44px; margin-top:2px; border:0; background:none; color:var(--admin-text); font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 
 /* ---------- Driver: delivered is green everywhere ---------- */
 #view-driver [data-driver-action=complete] { background:var(--step-ready)!important; border-color:var(--step-ready)!important; color:#fff!important; }
