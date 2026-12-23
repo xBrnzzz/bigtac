@@ -194,5 +194,7 @@
 }
 @media (prefers-reduced-motion:reduce) { #view-settings input[type=checkbox], #view-settings input[type=checkbox]::before { transition:none!important; } }
 
-/* Arabic: the coloured dot stays beside the word, not on it. */
-[dir=rtl]:root:root #view-orders .orders-tabs button { padding:0 16px 0 0; }
+/* The board is as tall as its cards and the page scrolls. When it could shrink to the window, its rows got shorter
+   than the cards and a second row covered the first. The rows above it (search, tabs) keep their height too. */
+:root:root #view-orders .orders-board { min-height:auto; }
+@media (min-width:1100px) { :root[data-site-theme=charbon]:root #view-orders.orders-workspace { grid-template-rows:repeat(6,max-content) auto; } }

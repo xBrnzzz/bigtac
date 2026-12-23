@@ -81,11 +81,13 @@ export function recordedItems(order) {
 export function customerNotes(order) { return [...new Set([textValue(order.customer?.note),textValue(order.note)].filter(Boolean))]; }
 export function orderAge(order, now=Date.now(), threshold=0) {
     const date=timestampDate(order.createdAt);
-    if(!date || date.getTime()>now+60000) return {minutes:null,label:'Heure non vérifiée',tone:'unknown'};
+    if(!date || date.getTime()>now+60000) return {minutes:null,values:{},label:'Heure non vérifiée',tone:'unknown'};
     const minutes=Math.max(0,Math.floor((now-date.getTime())/60000));
-    const label=minutes<1 ? 'À l’instant' : minutes<60 ? `${minutes} min` : `${Math.floor(minutes/60)} h ${minutes%60} min`;
+    // Hours stop meaning anything after a day; the exact date is in the order detail.
+    const days=Math.floor(minutes/1440), values=days ? {count:days} : {};
+    const label=days>1 ? '{count} jours' : days ? '{count} jour' : minutes<1 ? 'À l’instant' : minutes<60 ? `${minutes} min` : `${Math.floor(minutes/60)} h ${minutes%60} min`;
     const active=ACTIVE_STATUSES.includes(order.status) && minutes<24*60;
-    return {minutes,label,tone:active && threshold>0 ? minutes>=threshold ? 'late' : minutes>=threshold/2 ? 'soon' : 'recent' : 'recent'};
+    return {minutes,values,label,tone:active && threshold>0 ? minutes>=threshold ? 'late' : minutes>=threshold/2 ? 'soon' : 'recent' : 'recent'};
 }
 export function filterOrders(orders, {search='',service='all',status='all',date='',kitchen=false}={}, timezone='Africa/Casablanca') {
     const needle=search.trim().replace(/^#/,'').toLocaleLowerCase('fr');
