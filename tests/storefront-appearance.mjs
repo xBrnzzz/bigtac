@@ -210,10 +210,10 @@ try {
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
     assert(await themed.locator('.theme-tabbar').isVisible(), 'Phones get the bottom tab bar');
-    // The hero shows the dish on phones too, and still leaves the first offer in view.
+    // The hero shows the dish on phones too, and fills the screen down to the tab bar.
     await themed.locator('#hero[data-cutout="true"]').waitFor();
     assert.match(await themed.locator('#hero-photo').getAttribute('src'), /hero-dish\.webp$/, 'Without a saved photo, Charbon shows its own dish');
-    assert(await themed.evaluate(() => document.querySelector('.product-card').getBoundingClientRect().top + 60 < innerHeight), 'The first offer stays in view on phones');
+    assert(await themed.evaluate(() => Math.abs(document.getElementById('hero').getBoundingClientRect().bottom - document.querySelector('.theme-tabbar').getBoundingClientRect().top) <= 2), 'The hero ends at the tab bar on phones');
     const title = () => themed.evaluate(() => {
         const name = document.getElementById('hero-brand'), box = name.getBoundingClientRect();
         return {inside:box.left >= 0 && box.right <= innerWidth, size:parseFloat(getComputedStyle(name).fontSize)};
@@ -257,6 +257,7 @@ try {
     assert(await themed.locator('.theme-tabbar').isHidden(), 'Desktop has no tab bar');
     await themed.evaluate(() => {__fixture.settings.storefront.heroImage = 'https://example.test/hero.jpg'; __fixture.emitSettings();});
     await themed.locator('#hero[data-cutout="false"]:not([data-house-dish])').waitFor({state:'attached'});
+    assert(await themed.evaluate(() => Math.abs(document.getElementById('hero').getBoundingClientRect().bottom + scrollY - innerHeight) <= 2), 'The hero fills the screen on desktop');
     assert.equal(await themed.locator('#hero-photo').evaluate(el => getComputedStyle(el).objectFit), 'cover', 'The owner’s photo fills the hero');
     assert.equal(await themed.locator('#hero-photo').evaluate(el => el.getBoundingClientRect().width - el.closest('#hero').getBoundingClientRect().width), 0);
     assert.equal(await themed.locator('#stickyFilterBar').evaluate(el => getComputedStyle(el).clipPath.startsWith('inset')), true, 'The sticky bar spans the page');

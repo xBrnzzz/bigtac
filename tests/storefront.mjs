@@ -80,12 +80,10 @@ try {
             const hero = el.getBoundingClientRect();
             const header = document.querySelector('.store-header').getBoundingClientRect();
             const title = el.querySelector('h1').getBoundingClientRect();
-            const firstDish = document.querySelector('.product-card').getBoundingClientRect();
-            // Phones show the first dish without scrolling; wider screens keep the full campaign.
-            return Math.abs(hero.top - header.bottom) <= 2 && (innerWidth <= 700 ? firstDish.top + 60 < innerHeight : Math.abs(hero.bottom - innerHeight) <= 2)
+            return Math.abs(hero.top - header.bottom) <= 2 && Math.abs(hero.bottom - innerHeight) <= 2
                 && title.top >= header.bottom - 1 && title.bottom <= hero.bottom
                 && title.left >= hero.left - 1 && title.right <= hero.right + 1;
-        }), `${width}: hero leaves room for a dish on phones, fills wider screens, and the headline fits below the header`);
+        }), `${width}: hero fills the opening screen and the headline fits below the header`);
         if (width <= 700) {
             check(await page.locator('#hero').evaluate(el => {
                 const photo = el.querySelector('img').getBoundingClientRect();
