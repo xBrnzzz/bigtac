@@ -41,6 +41,12 @@ try {
     check(!(await cashier.locator('#orders-pause').isVisible()) && await cashier.locator('#admin-store-status').isDisabled(), 'A cashier cannot pause the restaurant');
     await cashier.context().close();
 
+    const signIn = await visit(`${admin.url}/admin.html?signedout=1`, 390);
+    const show = signIn.locator('#btn-show-password');
+    await show.waitFor();
+    check(await show.evaluate(el => getComputedStyle(el).backgroundColor !== getComputedStyle(el).color), 'The "show password" text is readable');
+    await signIn.context().close();
+
     const page = await visit(store.url, 360);
     await page.locator('#menuContent').getByRole('button', { name: 'Choisir Poulet Gratiné', exact: true }).click();
     await page.locator('#btnModalAddToCart').click();
