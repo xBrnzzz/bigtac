@@ -249,8 +249,13 @@ export function renderStorefrontAppearance(doc, config, {language, translate, op
     }
     const heading = doc.getElementById('hero-brand');
     heading.toggleAttribute('data-custom', heading.textContent.toUpperCase() !== 'BIGTAC');
+    const charbon = doc.documentElement.dataset.siteTheme === 'charbon';
+    // Long titles use a smaller size in Charbon, so they stay beside the picture.
+    const hero = doc.getElementById('hero');
+    hero.toggleAttribute('data-long-title', heading.textContent.length + hero.querySelector('.hero-lead').textContent.length > 24);
+    hero.toggleAttribute('data-house-dish', charbon && !localImage && !settings.heroImage);
     const image = doc.getElementById('hero-photo');
-    const src = localImage || settings.heroImage || 'assets/tacos-campaign.jpg';
+    const src = localImage || settings.heroImage || (charbon ? 'assets/hero-dish.webp' : 'assets/tacos-campaign.jpg');
     if (image.dataset.requested !== src) {
         image.dataset.requested = src;
         image.onerror = () => {
