@@ -611,6 +611,8 @@ export const interfaceCopy = Object.freeze({
     "Les commandes reprennent à {time}. Votre panier est gardé.": ["Orders start again at {time}. Your cart is kept.","تعود الطلبات على الساعة {time}. سلتك محفوظة."],
     "En pause jusqu’à {time}": ["Paused until {time}","متوقف مؤقتاً حتى {time}"],
     "Pause": ["Pause","إيقاف مؤقت"],
+    "{count} jour": ["{count} day","منذ {count} يوم"],
+    "{count} jours": ["{count} days","منذ {count} يوم"],
     "Pause · {count} min": ["Paused · {count} min","متوقف · {count} د"],
     "Commandes en ligne": ["Online orders","الطلبات عبر الموقع"],
     "Pause de 20 minutes": ["Pause for 20 minutes","إيقاف لمدة 20 دقيقة"],

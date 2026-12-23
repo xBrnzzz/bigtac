@@ -213,7 +213,7 @@
 :root[data-site-theme="charbon"] .menu-approved-categories > p { display:none; }
 :root[data-site-theme="charbon"] #view-menu .menu-category-chips { flex-direction:row; flex-wrap:wrap; gap:4px 22px; }
 :root[data-site-theme="charbon"] #view-menu .menu-category-chips button {
-    position:relative; min-height:40px; padding:0 0 0 16px; border:0; border-radius:0; background:transparent!important;
+    position:relative; min-height:40px; padding:0; padding-inline-start:16px; border:0; border-radius:0; background:transparent!important;
     color:var(--ch-muted); font-size:14px; font-weight:500;
 }
 :root[data-site-theme="charbon"] #view-menu .menu-category-chips button::before {
@@ -340,7 +340,7 @@
 :root[data-site-theme="charbon"] #view-orders .orders-tabs::-webkit-scrollbar { display:none; }
 :root[data-site-theme="charbon"] #view-orders .orders-tabs button {
     position:relative; flex:none; display:inline-flex; align-items:center; gap:8px; min-height:40px; width:auto;
-    padding:0 0 0 16px; border:0!important; border-radius:0; background:none!important; box-shadow:none!important;
+    padding:0; padding-inline-start:16px; border:0!important; border-radius:0; background:none!important; box-shadow:none!important;
     color:var(--ch-muted); font-size:14px; font-weight:500; white-space:nowrap;
 }
 :root[data-site-theme="charbon"] #view-orders .orders-tabs button > svg { display:none; }
@@ -542,7 +542,7 @@
 :root:not([data-site-theme="charbon"]) #view-orders .orders-tabs::-webkit-scrollbar { display:none; }
 :root:not([data-site-theme="charbon"]) #view-orders .orders-tabs button {
     position:relative; flex:none; display:inline-flex; align-items:center; gap:8px; min-height:40px; width:auto;
-    padding:0 0 0 16px; border:0!important; border-radius:0; background:none!important; box-shadow:none!important;
+    padding:0; padding-inline-start:16px; border:0!important; border-radius:0; background:none!important; box-shadow:none!important;
     color:var(--ch-muted); font-size:14px; font-weight:500; white-space:nowrap;
 }
 :root:not([data-site-theme="charbon"]) #view-orders .orders-tabs button > svg { display:none; }

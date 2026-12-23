@@ -259,7 +259,7 @@
 :root[data-site-theme="charbon"] .store-search input:focus-visible { outline:none; }
 :root[data-site-theme="charbon"] .store-search input::placeholder { color:var(--ch-muted); }
 :root[data-site-theme="charbon"] .filter-btn-pill {
-    position:relative; min-height:44px; padding:0 4px 0 18px; border:0; border-radius:0; background:none;
+    position:relative; min-height:44px; padding:0; padding-inline:18px 4px; border:0; border-radius:0; background:none;
     color:var(--ch-muted); font-weight:500; box-shadow:none;
 }
 :root[data-site-theme="charbon"] .filter-btn-pill::before {
