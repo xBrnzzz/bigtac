@@ -222,25 +222,6 @@ export function renderStorefrontHours(doc, hours, language, translate) {
     });
 }
 
-// Charbon sets the hero name as wide as the page. CSS needs the name's width at a font size of 1 for that;
-// it depends only on the letters and the font, so it is measured again when the text or the fonts change.
-function measureHeroName(heading) {
-    delete heading.dataset.long;
-    const ratio = heading.offsetWidth / parseFloat(heading.ownerDocument.defaultView.getComputedStyle(heading).fontSize);
-    if (!(ratio > 0)) return;
-    heading.closest('#hero').style.setProperty('--hero-name-ratio', ratio.toFixed(3));
-    heading.toggleAttribute('data-long', ratio > 6.5);
-}
-const measuredDocuments = new WeakSet();
-function fitHeroName(doc, heading) {
-    measureHeroName(heading);
-    if (measuredDocuments.has(doc) || !doc.fonts) return;
-    measuredDocuments.add(doc);
-    const again = () => { if (doc.documentElement.dataset.siteTheme === 'charbon') measureHeroName(doc.getElementById('hero-brand')); };
-    doc.fonts.addEventListener('loadingdone', again);
-    doc.fonts.ready.then(again);
-}
-
 export function renderStorefrontAppearance(doc, config, {language, translate, open, table = false, localImage = '', preferredMode}) {
     const settings = storefrontAppearance(config);
     const theme = siteTheme(config, startMode(doc, config, preferredMode));
@@ -269,7 +250,10 @@ export function renderStorefrontAppearance(doc, config, {language, translate, op
     const heading = doc.getElementById('hero-brand');
     heading.toggleAttribute('data-custom', heading.textContent.toUpperCase() !== 'BIGTAC');
     const charbon = doc.documentElement.dataset.siteTheme === 'charbon';
-    if (charbon) fitHeroName(doc, heading);
+    // Long titles use a smaller size in Charbon, so they stay beside the picture.
+    const hero = doc.getElementById('hero');
+    hero.toggleAttribute('data-long-title', heading.textContent.length + hero.querySelector('.hero-lead').textContent.length > 24);
+    hero.toggleAttribute('data-house-dish', charbon && !localImage && !settings.heroImage);
     const image = doc.getElementById('hero-photo');
     const src = localImage || settings.heroImage || (charbon ? 'assets/hero-dish.webp' : 'assets/tacos-campaign.jpg');
     if (image.dataset.requested !== src) {

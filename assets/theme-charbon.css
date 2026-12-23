@@ -81,62 +81,62 @@
 }
 @media (hover:hover) { :root[data-site-theme="charbon"] .glovo-button:hover { background:#ffffff1c; text-decoration:none; } }
 
-/* ---------- Hero: the restaurant's name as large as the screen allows, with the dish standing on it ----------
-   --hero-name-ratio is the name's width at a font size of 1, measured in storefront-appearance.js, so any name
-   fills the same width. #hero is the container: cqi is a share of its width, on phones and on wide screens. */
+/* ---------- Hero: a close-up, with the food larger than the screen and the text on its dark side ----------
+   #hero runs edge to edge; its padding keeps the text on the shared 1280px column. The picture sits behind a
+   fade in the page colour, so the text stays readable over any photo, in dark and light.
+   Three kinds of picture: Charbon's own dish (data-house-dish) has a tuned crop, another cut-out stands whole
+   beside the text, and an ordinary photo fills the hero. */
 :root[data-site-theme="charbon"] #hero {
-    --hero-cap:min(40svh,360px);
-    container-type:inline-size;
-    grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto 1fr auto; column-gap:32px;
-    max-width:calc(1280px - 2 * var(--app-gutter)); margin:0 auto 12px;
+    --hero-side:to right; --hero-text-start:max(var(--app-gutter),calc(50% - 640px + var(--app-gutter)));
+    grid-template-columns:minmax(0,1fr); grid-template-rows:1fr auto;
     min-height:min(720px,70vw,calc(100svh - var(--app-header) - var(--table-bar,0px)));
-    background:none; color:var(--ch-ink); overflow:visible;
-    & :is(.restaurant-intro__copy,.hero-message) { display:contents; }
-    & :is(h1,#hero-photo) { --hero-size:min(100cqi / var(--hero-name-ratio,3),var(--hero-cap)); }
-    & h1 {
-        grid-column:1/-1; grid-row:1; min-width:0; margin:18px 0 0; text-align:center;
-        font-family:var(--ch-display); font-weight:800; letter-spacing:0; text-transform:uppercase; color:inherit;
+    margin:0 calc(-1 * var(--app-gutter)) 12px;
+    padding-inline:max(var(--app-gutter),calc(50% - 640px + 2 * var(--app-gutter)));
+    overflow:hidden; background:none; color:var(--ch-ink);
+    &::before {
+        content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+        background:
+            linear-gradient(to top,var(--ch-bg),transparent 16%),
+            linear-gradient(var(--hero-side),var(--ch-bg) calc(var(--hero-text-start) + 7%),
+                color-mix(in srgb,var(--ch-bg) 80%,transparent) calc(var(--hero-text-start) + 26%),transparent calc(var(--hero-text-start) + 47%));
     }
-    & .hero-lead { font-family:inherit; font-size:clamp(30px,3.6vw,54px); line-height:1; letter-spacing:0; color:inherit; }
-    & :is(.hero-name,.hero-name[data-custom]) {
-        width:max-content; max-width:none; margin:0 auto; font-family:inherit; font-size:var(--hero-size); line-height:.85;
-        letter-spacing:-.02em; white-space:nowrap; overflow-wrap:normal; color:inherit; transform:none; text-shadow:none;
-    }
-    /* A long name keeps a readable size and wraps instead of shrinking to one thin line. */
-    &:has([data-long]) :is(h1,#hero-photo) { --hero-size:clamp(44px,11cqi,120px); }
-    & .hero-name[data-long] { width:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; text-wrap:balance; line-height:.92; }
-    /* A cut-out (data-cutout="true", see dish-images.js) stands on the letters. A photo keeps its frame. */
     &>img {
-        position:relative; inset:auto; grid-column:1/-1; grid-row:2; justify-self:center; clip-path:none;
-        width:min(76%,92svh,900px); height:auto; margin-top:calc(var(--hero-size) * -.16);
-        aspect-ratio:2.3; object-fit:cover; object-position:var(--site-photo-x,50%) 55%; border-radius:24px;
+        position:absolute; grid-area:auto; inset:0; z-index:-2; width:100%; max-width:none; height:100%; clip-path:none;
+        object-fit:cover; object-position:var(--site-photo-x,50%) 50%;
     }
-    &[data-cutout="true"]>img {
-        aspect-ratio:auto; max-height:46svh; margin-top:calc(var(--hero-size) * -.33);
-        object-fit:contain; object-position:center; border-radius:0; filter:drop-shadow(0 20px 20px #0006);
+    &[data-cutout="true"]>img { inset-inline:auto -4%; width:66%; object-fit:contain; }
+    &[data-house-dish]>img { inset:-60px -24% auto auto; width:clamp(1120px,121%,2100px); height:auto; transform:rotate(-8deg); }
+    & .restaurant-intro__copy { grid-column:1; grid-row:1; align-self:end; width:auto; max-width:min(600px,46%); padding:40px 0 26px; }
+    & h1 { margin:0; font-family:var(--ch-display); font-weight:800; letter-spacing:0; text-transform:uppercase; color:inherit; }
+    & :is(.hero-lead,.hero-name,.hero-name[data-custom]) {
+        display:block; width:auto; max-width:100%; margin:0; font-family:inherit; font-size:clamp(60px,9vw,132px); line-height:.9;
+        letter-spacing:-.01em; overflow-wrap:break-word; color:inherit; transform:none; text-shadow:none;
     }
-    &[data-cutout="true"]:has([data-long])>img { margin-top:calc(var(--hero-size) * -.2); }
-    & .hero-message>p { grid-column:1; grid-row:3; align-self:center; max-width:46ch; margin:0; color:inherit; font-size:var(--text-lg); font-weight:400; line-height:1.35; }
-    & .hero-links { grid-column:2; grid-row:3; align-self:center; justify-content:flex-end; gap:12px; margin:0; }
+    &[data-long-title] :is(.hero-lead,.hero-name,.hero-name[data-custom]) { font-size:clamp(44px,5.6vw,82px); line-height:.95; }
+    & .hero-message>p { max-width:34ch; margin:14px 0 0; color:inherit; font-size:var(--text-lg); font-weight:400; line-height:1.35; }
+    & .hero-links { gap:12px; margin-top:22px; }
     & .intro-cta {
         min-height:52px; margin:0; padding:0 26px; gap:12px; border:0; border-radius:16px;
         background:var(--ch-accent); color:var(--ch-on-accent); font-size:var(--text-sm); font-weight:600;
     }
     & .intro-cta svg { transform:rotate(-90deg); }
-    & .glovo-button { min-height:52px; padding:0 20px; }
+    & .glovo-button { min-height:52px; padding:0 20px; background:color-mix(in srgb,var(--ch-bg) 78%,transparent); }
     & .hero-service-line {
-        grid-column:1/-1; grid-row:4; justify-content:flex-start; gap:8px 22px; flex-wrap:wrap;
-        padding:14px 0 12px; background:none; border:0; color:var(--ch-muted);
+        grid-column:1; grid-row:2; justify-content:flex-start; gap:8px 22px; flex-wrap:wrap;
+        padding:0 0 26px; background:none; border:0; color:var(--ch-muted);
     }
     & .store-status { color:var(--ch-ink); font-weight:500; }
     & .hero-service-line [data-mode] { font-weight:400; }
 }
-[dir="rtl"]:root[data-site-theme="charbon"] #hero .intro-cta svg { transform:rotate(90deg); }
-@media (hover:hover) { :root[data-site-theme="charbon"] #hero .intro-cta:hover { background:color-mix(in srgb,var(--ch-accent) 88%,#fff); } }
-@media (prefers-reduced-motion:no-preference) {
-    :root[data-site-theme="charbon"] #hero>img { animation:hero-dish-lands .55s cubic-bezier(.2,.8,.3,1) backwards; }
-    @keyframes hero-dish-lands { from { transform:translateY(28px); opacity:0; } }
+[dir="rtl"]:root[data-site-theme="charbon"] #hero {
+    --hero-side:to left;
+    & .restaurant-intro__copy { padding-inline:0; }
+    & .hero-lead { line-height:1.25; }
+    & .intro-cta svg { transform:rotate(90deg); }
+    /* The house dish is mirrored, so its cut side still faces the text. The owner's photos never are. */
+    &[data-house-dish]>img { inset:-60px auto auto -24%; transform:scaleX(-1) rotate(-8deg); }
 }
+@media (hover:hover) { :root[data-site-theme="charbon"] #hero .intro-cta:hover { background:color-mix(in srgb,var(--ch-accent) 88%,#fff); } }
 
 /* ---------- Section headings ---------- */
 :root[data-site-theme="charbon"] :is(.discovery-row .section-heading h2,.store-menu-heading h2) {
@@ -386,25 +386,35 @@
     :root[data-site-theme="charbon"] #btnNavCart { display:none; }
     :root[data-site-theme="charbon"] #btnThemeSearch { border:1px solid #ffffff40; }
 
-    /* The same hero in one column, short enough to leave the first offer in view. */
-    :root[data-site-theme="charbon"] #hero {
-        --hero-cap:170px;
-        grid-template-columns:minmax(0,1fr); grid-template-rows:auto; min-height:0; margin:0 0 4px;
-        & h1 { margin-top:16px; }
-        & .hero-lead { font-size:30px; }
-        &>img { width:100%; }
-        &[data-cutout="true"]>img { width:104%; max-width:none; max-height:30svh; }
-        & .hero-message>p { grid-column:1; justify-self:center; margin-top:4px; text-align:center; font-size:var(--text-md); }
-        & .hero-links { grid-column:1; grid-row:4; flex-direction:column; align-items:stretch; gap:2px; margin-top:12px; }
+    /* The close-up sits above the text and fades into the page. Short enough to leave the first offer in view. */
+    :root[data-site-theme="charbon"] #hero,
+    [dir="rtl"]:root[data-site-theme="charbon"] #hero {
+        --hero-picture:clamp(150px,27svh,232px);
+        display:grid; grid-template-rows:auto auto; min-height:0; margin-bottom:4px; padding-inline:var(--app-gutter);
+        &::before {
+            background:linear-gradient(to bottom,transparent calc(var(--hero-picture) - 90px),var(--ch-bg) calc(var(--hero-picture) + 14px));
+        }
+        &>img { inset:0 0 auto; height:calc(var(--hero-picture) + 40px); }
+        &[data-cutout="true"]>img { inset:0 0 auto; width:100%; height:var(--hero-picture); padding-top:8px; }
+        &[data-house-dish]>img { inset:-14px auto auto 50%; width:830px; height:auto; margin-left:-335px; padding:0; transform:rotate(-10deg); }
+        & .restaurant-intro__copy { display:block; grid-row:1; max-width:none; padding:var(--hero-picture) 0 0; }
+        & :is(.hero-lead,.hero-name,.hero-name[data-custom]) { font-size:clamp(46px,15vw,72px); }
+        &[data-long-title] :is(.hero-lead,.hero-name,.hero-name[data-custom]) { font-size:clamp(34px,10vw,48px); }
+        & .hero-message>p { max-width:none; margin-top:6px; font-size:var(--text-md); }
+        & .hero-links { flex-direction:column; align-items:stretch; gap:2px; margin-top:12px; }
         & .intro-cta { flex:none; width:100%; min-height:50px; justify-content:center; }
         & .glovo-button {
             flex:none; align-self:center; min-height:44px; padding:0 12px; border:0; background:none; color:var(--ch-muted);
             font-size:var(--text-xs); text-decoration:underline; text-underline-offset:3px;
         }
         & .glovo-button svg { width:14px; height:14px; }
-        & .hero-service-line { grid-row:5; justify-content:center; gap:6px 12px; padding:10px 0 0; font-size:var(--text-xs); }
+        & .hero-service-line { grid-row:2; gap:6px 12px; padding:10px 0 0; font-size:var(--text-xs); }
         & .hero-service-line .restaurant-services { flex-wrap:nowrap; gap:12px; font-size:var(--text-xs); }
         & .store-status { flex:none; padding:4px 10px; border:1px solid var(--ch-line); border-radius:999px; background:var(--ch-faint); font-size:var(--text-xs); }
+    }
+    [dir="rtl"]:root[data-site-theme="charbon"] #hero {
+        --hero-picture:clamp(140px,25svh,212px);
+        & .hero-lead { line-height:1.2; }
     }
 
     /* Cards lose their frame: dish, name, short line, price and a small round "+". */

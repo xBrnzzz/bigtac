@@ -40,6 +40,7 @@ async function visit(url, width) {
     await context.route('https://api.cloudinary.com/**', route => route.fulfill({
         contentType:'application/json', body:JSON.stringify({secure_url:'https://example.test/hero.webp'})
     }));
+    await context.route('https://example.test/hero.jpg', route => route.fulfill({ path:heroFile, contentType:'image/jpeg'}));
     await context.route('https://example.test/hero.webp', route => route.fulfill({ path:heroFile, contentType:'image/jpeg'}));
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
@@ -213,18 +214,16 @@ try {
     await themed.locator('#hero[data-cutout="true"]').waitFor();
     assert.match(await themed.locator('#hero-photo').getAttribute('src'), /hero-dish\.webp$/, 'Without a saved photo, Charbon shows its own dish');
     assert(await themed.evaluate(() => document.querySelector('.product-card').getBoundingClientRect().top + 60 < innerHeight), 'The first offer stays in view on phones');
-    const nameFits = () => themed.evaluate(() => {
-        const name = document.getElementById('hero-brand'), hero = document.getElementById('hero').getBoundingClientRect(), box = name.getBoundingClientRect();
-        return {inside:box.left >= hero.left - 1 && box.right <= hero.right + 1, share:box.width / hero.width, long:name.hasAttribute('data-long')};
+    const title = () => themed.evaluate(() => {
+        const name = document.getElementById('hero-brand'), box = name.getBoundingClientRect();
+        return {inside:box.left >= 0 && box.right <= innerWidth, size:parseFloat(getComputedStyle(name).fontSize)};
     });
-    let fitted = await nameFits();
-    assert(fitted.inside && !fitted.long && fitted.share > .9, 'The name fills the phone width');
+    const shortTitle = await title();
     await themed.evaluate(() => {__fixture.settings.restaurantName = 'Le Comptoir des Saveurs de Fès'; __fixture.emitSettings();});
-    fitted = await nameFits();
-    assert(fitted.inside && fitted.long, 'A long name wraps inside the page');
-    assert(await themed.locator('#hero-brand').evaluate(el => parseFloat(getComputedStyle(el).fontSize)) >= 40, 'A long name stays large');
+    const longTitle = await title();
+    assert(shortTitle.inside && longTitle.inside, 'Short and long names stay inside the page');
+    assert(longTitle.size < shortTitle.size && longTitle.size >= 34, 'A long name is smaller but stays large');
     await themed.evaluate(() => {delete __fixture.settings.restaurantName; __fixture.emitSettings();});
-    assert(!(await nameFits()).long);
     assert.equal(await themed.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(29, 29, 31)');
     assert.equal(await themed.locator('meta[name="theme-color"]').getAttribute('content'), '#141416');
     assert.equal(await themed.locator('#menuContent .product-card__choose').first().evaluate(el => getComputedStyle(el).borderRadius), '50%');
@@ -256,11 +255,12 @@ try {
     }
     await themed.setViewportSize({width:1366, height:900});
     assert(await themed.locator('.theme-tabbar').isHidden(), 'Desktop has no tab bar');
-    await themed.evaluate(() => { document.getElementById('hero-photo').src = 'assets/tacos-campaign.jpg'; });
-    await themed.locator('#hero[data-cutout="false"]').waitFor({state:'attached'});
-    assert.equal(await themed.locator('#hero-photo').evaluate(el => getComputedStyle(el).borderRadius), '24px', 'A photo hero stays framed');
+    await themed.evaluate(() => {__fixture.settings.storefront.heroImage = 'https://example.test/hero.jpg'; __fixture.emitSettings();});
+    await themed.locator('#hero[data-cutout="false"]:not([data-house-dish])').waitFor({state:'attached'});
+    assert.equal(await themed.locator('#hero-photo').evaluate(el => getComputedStyle(el).objectFit), 'cover', 'The owner’s photo fills the hero');
+    assert.equal(await themed.locator('#hero-photo').evaluate(el => el.getBoundingClientRect().width - el.closest('#hero').getBoundingClientRect().width), 0);
     assert.equal(await themed.locator('#stickyFilterBar').evaluate(el => getComputedStyle(el).clipPath.startsWith('inset')), true, 'The sticky bar spans the page');
-    // A cut-out on a transparent background floats instead.
+    // A cut-out on a transparent background is shown whole beside the text.
     await themed.evaluate(() => {
         const canvas = Object.assign(document.createElement('canvas'), {width:200, height:200});
         const draw = canvas.getContext('2d');
