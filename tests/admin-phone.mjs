@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startAdminFixtureServer } from './fixtures/admin-server.mjs';
-import { editProduct, isPhone, openSettings } from './fixtures/phone-admin.mjs';
+import { addOptions, editProduct, editPromotion, finishOptions, isPhone, openSettings, optionPage, writeOption } from './fixtures/phone-admin.mjs';
 
 // The simpler Admin keeps every function: whatever moved behind "···" on phones is still reached and still works,
 // messages stay readable, and every page fits in both themes. Fixture database only.
@@ -113,6 +113,103 @@ async function phoneFunctions(width) {
     await page.context().close();
 }
 
+// Choices and supplements on phones: written once, copied from another dish, shared, kept in the saved shape,
+// and understood by the guests' ordering rules.
+async function options(width) {
+    const page = await open(width), dialog = optionPage(page), offer = optionPage(page, 'promo');
+    await page.evaluate(() => {
+        const rows = __adminFixture.data.menuItems, by = id => rows.find(row => row.id === id);
+        by('tacos').mandatoryChoices = [{ title: 'Sauces (2 Max)', type: 'checkbox', min: 0, max: 2, options: ['Biggy', 'Pita', 'Harissa'].map(name => ({ id: 's-' + name, name, price: 0, isAvailable: true })) }];
+        by('tacos').supplements = [{ id: 'x-frites', name: 'Frites', price: 5, isAvailable: true }];
+        // How the oldest dishes were saved: one choice, with zero as minimum and maximum.
+        by('burger').mandatoryChoices = [{ title: 'Goût', type: 'radio', min: 0, max: 0, options: [{ name: 'Citron', price: 0 }, { name: 'Lotus', price: 0 }] }];
+        by('burger').supplements = [];
+        __adminFixture.emit();
+        switchView('menu');
+    });
+    await page.locator('.menu-product').first().waitFor();
+    const saved = id => page.evaluate(id => __adminFixture.data.menuItems.find(row => row.id === id), id);
+    const lines = (kind = 'item') => page.locator(`#${kind}-options .option-line`);
+    const save = async () => { await page.locator('#btn-save-item').click(); await page.locator('#item-editor').waitFor({ state: 'hidden' }); };
+
+    // Opening and saving a dish without touching its choices changes nothing in them.
+    const before = await saved('tacos');
+    await editProduct(page, page.locator('[data-product=tacos]'));
+    check(await lines().count() === 2 && (await lines().first().innerText()).includes('Jusqu’à 2 choix'), `${width}: choices and supplements are two lines`);
+    await lines().first().click(); await finishOptions(page); await lines().last().click(); await finishOptions(page);
+    await page.locator('#input-name').fill('Tacos maison');
+    await save();
+    assert.deepEqual((await saved('tacos')).mandatoryChoices, before.mandatoryChoices);
+    assert.deepEqual((await saved('tacos')).supplements, before.supplements);
+    passed += 2;
+
+    // An old dish: its choice reads as optional, and sauces and supplements are copied from the other dish.
+    await editProduct(page, page.locator('[data-product=burger]'));
+    check((await lines().first().innerText()).includes('Un choix facultatif'), `${width}: an old choice is readable`);
+    await page.locator('#item-options .option-add').click();
+    check((await dialog.locator('[data-used]').allInnerTexts()).join().includes('Sauces (2 Max)'), `${width}: choices of other dishes are offered`);
+    await dialog.locator('[data-used]').filter({ hasText: 'Sauces (2 Max)' }).click();
+    check(await dialog.locator('.option-row:not([data-new])').count() === 3, `${width}: a copied choice brings its options`);
+    await finishOptions(page);
+    await page.locator('#item-options .option-add').click();
+    check(!(await dialog.locator('[data-used]').allInnerTexts()).join().includes('Sauces (2 Max)'), `${width}: what the dish already has is not offered again`);
+    await dialog.locator('[data-used]').filter({ hasText: 'Frites' }).click();
+    await writeOption(page, 'Fromage', 6);
+    await finishOptions(page);
+    // Asked first, by hand.
+    await addOptions(page, 'sizes');
+    await dialog.locator('[data-option-action=earlier]').click();
+    check((await lines().allInnerTexts())[1].startsWith('Taille'), `${width}: a choice can be asked earlier`);
+    // An empty line leaves nothing behind.
+    await addOptions(page, 'blank'); await dialog.locator('[data-option-action=back]').click();
+    check(await lines().count() === 4, `${width}: an untouched new choice disappears`);
+    await save();
+    const burger = await saved('burger');
+    assert.deepEqual(burger.mandatoryChoices.map(group => [group.title, group.type, group.min, group.max, group.options.length]), [['Goût', 'radio', 0, 1, 2], ['Taille', 'radio', 1, 1, 3], ['Sauces (2 Max)', 'checkbox', 0, 2, 3]]);
+    assert.deepEqual(burger.supplements.map(row => [row.name, row.price, row.isAvailable]), [['Frites', 5, true], ['Fromage', 6, true]]);
+    check(!burger.mandatoryChoices[2].options.some(row => row.id.startsWith('s-')) && burger.supplements[0].id !== 'x-frites', `${width}: a copy has its own identity`);
+    passed += 2;
+
+    // The guests' side reads it as written.
+    const guest = await page.evaluate(async item => {
+        const { buildCustomizationSteps, choiceRules, selectionIssue, customizationPrice } = await import('/assets/customization.js');
+        const steps = buildCustomizationSteps(item), rules = steps.map(choiceRules), pick = (step, ...names) => rules[step].options.filter(row => names.includes(row.name));
+        const chosen = [[], pick(1, 'L'), pick(2, 'Biggy', 'Pita'), pick(3, 'Fromage')];
+        return { rules: rules.map(rule => [rule.min, rule.max, rule.radio, !!rule.invalid]), missing: selectionIssue(steps[1], []), tooMany: selectionIssue(steps[2], rules[2].options), fine: steps.map((step, index) => selectionIssue(step, chosen[index])).every(issue => !issue), extra: customizationPrice(item, chosen) - Number(item.price) };
+    }, burger);
+    assert.deepEqual(guest.rules, [[0, 1, true, false], [1, 1, true, false], [0, 2, false, false], [0, 2, false, false]]);
+    check(guest.missing && guest.tooMany && guest.fine && Math.abs(guest.extra - 6) < .001, `${width}: guests must choose a size, take two sauces at most and pay for the cheese`);
+
+    // Choices shared by several dishes can be linked, copied and removed.
+    await page.evaluate(() => { __adminFixture.data.modifierGroups = [{ id: 'shared', title: 'Boissons', kind: 'choice', type: 'radio', min: 1, max: 1, productIds: [], options: [{ id: 'cola', name: 'Cola', price: 0, isAvailable: true }] }]; __adminFixture.emit(); });
+    await editProduct(page, page.locator('[data-product=burger]'));
+    await page.locator('#item-options .option-add').click();
+    await dialog.locator('[data-attach=shared]').click();
+    check((await page.locator('[data-option-shared=shared]').innerText()).includes('Partagé'), `${width}: a shared choice says so`);
+    await page.locator('[data-option-shared=shared]').click();
+    await dialog.locator('[data-shared-action=detach-group]').click();
+    check(await page.locator('[data-option-shared]').count() === 0 && (await lines().allInnerTexts()).join().includes('Boissons'), `${width}: it can become a copy of its own`);
+    page.removeAllListeners('dialog'); page.once('dialog', confirm => confirm.accept());
+    await page.keyboard.press('Escape');
+    await page.locator('#item-editor').waitFor({ state: 'hidden' });
+
+    // The same pages for a promotion, with the choices already written on dishes.
+    await show(page, 'promotions');
+    await editPromotion(page);
+    await page.waitForFunction(() => !document.getElementById('btn-save-promo').disabled);
+    await page.locator('#promo-options .option-add').click();
+    await offer.locator('[data-used]').filter({ hasText: 'Sauces (2 Max)' }).click();
+    await finishOptions(page, 'promo');
+    await addOptions(page, 'extras', 'promo');
+    await writeOption(page, 'Boisson XL', 7, 'promo');
+    await finishOptions(page, 'promo');
+    await page.locator('#btn-save-promo').click();
+    await page.locator('#promo-editor').waitFor({ state: 'hidden' });
+    const promo = await page.evaluate(() => __adminFixture.data.promotions[0]);
+    check(promo.mandatoryChoices.at(-1).max === 2 && promo.mandatoryChoices.at(-1).options.length === 3 && promo.supplements.at(-1).name === 'Boisson XL' && promo.supplements.at(-1).price === 7, `${width}: an offer saves its choices and supplements`);
+    await page.context().close();
+}
+
 async function layouts(width) {
     for (const look of ['theme=bigtac', 'theme=charbon-light', 'theme=charbon']) {
         const page = await open(width, look);
@@ -144,9 +241,9 @@ async function layouts(width) {
     }
 }
 try {
-    await Promise.all([phoneFunctions(320), phoneFunctions(390), layouts(360), layouts(1440)]);
+    await Promise.all([phoneFunctions(320), phoneFunctions(390), options(320), options(390), layouts(360), layouts(1440)]);
     assert.deepEqual(errors, []);
-    console.log(`${passed} simpler Admin checks passed: phone paths at 320 and 390 px, both themes in French and Arabic at 360 and 1440 px`);
+    console.log(`${passed} simpler Admin checks passed: phone paths, choices and supplements at 320 and 390 px, both themes in French and Arabic at 360 and 1440 px`);
 } finally {
     await browser.close(); admin.server.close();
 }

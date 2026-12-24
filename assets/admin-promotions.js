@@ -5,12 +5,23 @@ import {operationsService} from './operations-service.js';
 import {offerIssues,promotionState,stateLabels,localInstant,localInput,validZone,cents,compareOfferOrder} from './operations-model.js';
 import {copy,newId,imageIssue,groupIssues,selectionPresets,selectionPreset,selectionSummary,applySelectionPreset} from './menu-model.js';
 import {icon} from './admin-icons.js';
+import {createOptionPages} from './admin-options.js';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function createPromotions({session,toast,upload,settings}){
+export function createPromotions({session,toast,upload,settings,library=()=>[]}){
     const service=operationsService(session),$=id=>document.getElementById(id);let stop=null,timer=null,rows=[],expected=null,groups=[],extras=[],busy=false,blocked=true,epoch=0;
     const feedback=document.createElement('p');feedback.id='promo-feedback';feedback.setAttribute('role','status');$('promotions-list').before(feedback);
     const schedule=document.createElement('section');schedule.className='promo-schedule';schedule.dataset.promoPanel='publish';schedule.hidden=true;schedule.innerHTML="<h4 data-ui-copy=\"Publication et calendrier\">Publication et calendrier</h4><p data-ui-copy=\"Choisissez la visibilité et les dates de votre offre.\">Choisissez la visibilité et les dates de votre offre.</p><label class=\"editor-publication\"><input type=\"checkbox\" id=\"promo-visible\" checked><span data-ui-copy=\"Publié sur la carte\">Publié sur la carte</span></label><p data-ui-copy=\"Dates facultatives · fuseau du restaurant\">Dates facultatives · fuseau du restaurant</p><label data-ui-copy=\"Début\">Début<input id=\"promo-start\" name=\"promotion-start\" type=\"datetime-local\" class=\"w-full p-3 border rounded-xl\"></label><label data-ui-copy=\"Fin\">Fin<input id=\"promo-end\" name=\"promotion-end\" type=\"datetime-local\" class=\"w-full p-3 border rounded-xl\"></label>";$('promo-form').append(schedule);
     let baseline=null;
+    // On phones the offer is one short page, and its choices use the same pages as the dishes.
+    const phone=matchMedia('(max-width:767px)'),phoneOptions=document.createElement('section');
+    phoneOptions.dataset.promoPanel='options';phoneOptions.hidden=true;
+    phoneOptions.innerHTML=`<h4>${uiMarkup('Choix et suppléments')}</h4><div id="promo-options"></div>`;
+    $('promo-form').querySelector('[data-promo-panel=basic]').after(phoneOptions);
+    const optionPages=createOptionPages('promo-options-page',{
+        groups:()=>groups,extras:()=>extras,setExtras:rows=>{extras=rows;},changed:()=>draw(),
+        library:async()=>[...rows.filter(row=>row.id!==expected?.id),...await Promise.resolve(library()).catch(()=>[])]
+    });
+    phone.addEventListener('change',()=>{optionPages.close();if(!$('promo-editor').classList.contains('hidden')){draw();switchSection('basic');}});
     const editorValue=()=>JSON.stringify([...$('promo-form').querySelectorAll('input,select:not([data-preset]),textarea')].map(field=>field.type==='file'?[...field.files].map(file=>[file.name,file.size,file.lastModified]):field.type==='checkbox'?field.checked:field.value));
     const isDirty=()=>!$('promo-editor').classList.contains('hidden')&&baseline!==null&&editorValue()!==baseline;
     const canLeave=()=>!busy&&(!isDirty()||confirm('Quitter sans enregistrer les modifications ?'));
@@ -18,7 +29,8 @@ export function createPromotions({session,toast,upload,settings}){
     const allowed=()=>['admin','manager'].includes(session()?.role);
     const zone=()=>validZone(settings()?.reportingTimezone)?settings().reportingTimezone:'Africa/Casablanca';
     function switchSection(section){
-        for(const panel of $('promo-form').querySelectorAll('[data-promo-panel]'))panel.hidden=panel.dataset.promoPanel!==section;
+        for(const panel of $('promo-form').querySelectorAll('[data-promo-panel]'))panel.hidden=phone.matches?['choices','supplements'].includes(panel.dataset.promoPanel):panel.dataset.promoPanel!==section;
+        if(phone.matches){$('promo-editor').querySelector('.overflow-y-auto').scrollTop=0;return;}
         const nav=$('promo-editor').querySelector('.promo-section-tabs');
         for(const tab of nav.querySelectorAll('button'))tab.setAttribute('aria-pressed',String(tab.id==='promo-tab-'+section));
         const active=$('promo-tab-'+section),rail=nav.getBoundingClientRect(),rect=active.getBoundingClientRect();
@@ -39,6 +51,7 @@ export function createPromotions({session,toast,upload,settings}){
         }
         const focus=target||error;focus.focus({preventScroll:true});focus.scrollIntoView({block:'center'});
     }
+    const optionsWrong=()=>groups.some(group=>groupIssues(group).length)||extras.length>0&&groupIssues({title:'Suppléments',type:'checkbox',min:0,max:0,options:extras}).length>0;
     function invalidTarget(patch){
         if(!patch.name)return $('promo-name');
         try{cents(patch.price);}catch{return $('promo-price');}
@@ -117,6 +130,7 @@ export function createPromotions({session,toast,upload,settings}){
         </fieldset>`).join('');
         groups.forEach((group,i)=>updateRule($('promo-container-choices').children[i],group));
         $('promo-container-supplements').innerHTML=extras.map((o,i)=>`<div>${option(o,`s.${i}`)}<button type="button" data-pedit="extra-remove" data-i="${i}" data-ui-copy="Retirer">Retirer</button></div>`).join('');
+        optionPages.renderList($('promo-options'));
     }
     function updateRule(panel,group){
         panel.querySelector('[data-preset]').value=group.type==='radio'&&Number(group.min??1)===0?'custom':selectionPreset(group);
@@ -170,7 +184,7 @@ export function createPromotions({session,toast,upload,settings}){
         if(id)try{const snap=await getDoc(doc(db,'promotions',id));if(version!==epoch||!allowed())return;if(!snap.exists()||snap.metadata?.fromCache)throw Error('Offre introuvable ou non confirmée.');expected={...snap.data(),id};for(const [field,key]of [['promo-name','name'],['promo-price','price'],['promo-desc','description'],['promo-image-url','imageUrl']])$(field).value=expected[key]??'';$('promo-visible').checked=expected.isVisible!==false;$('promo-start').value=localInput(expected.startsAt,zone());$('promo-end').value=localInput(expected.endsAt,zone());groups=copy(expected.mandatoryChoices||[]);extras=copy(expected.supplements||[]);draw();photoState();}catch(error){showError(error.message);return;}
         if(version===epoch){baseline=editorValue();setUiText($('promo-editor-title'), id?'Modifier la promotion':'Nouvelle promotion');$('btn-save-promo').disabled=false;}
     }
-    function close(force=false){if(!force&&!canLeave())return false;++epoch;$('promo-editor').classList.add('hidden');if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;expected=null;baseline=null;return true;}
+    function close(force=false){if(!force&&!canLeave())return false;++epoch;optionPages.close();$('promo-editor').classList.add('hidden');if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;expected=null;baseline=null;return true;}
     async function save(){
         if(busy||blocked||!allowed())return;busy=true;$('btn-save-promo').disabled=true;const version=epoch,actor=session();let errorTarget=null;clearError();
         try{
@@ -178,7 +192,7 @@ export function createPromotions({session,toast,upload,settings}){
             if(version!==epoch||session()?.uid!==actor.uid||session()?.epoch!==actor.epoch)throw Error('Votre session a changé.');
             errorTarget=$('promo-start');const startsAt=localInstant($('promo-start').value,zone());errorTarget=$('promo-end');const endsAt=localInstant($('promo-end').value,zone());
             const patch={name:$('promo-name').value.trim(),price:$('promo-price').value,description:$('promo-desc').value.trim(),imageUrl,isVisible:$('promo-visible').checked,mandatoryChoices:copy(groups),supplements:copy(extras),startsAt,endsAt};
-            const issues=offerIssues(patch);if(issues.length){errorTarget=invalidTarget(patch);throw Error(issues[0]);}errorTarget=null;patch.price=Number(patch.price);patch.mandatoryChoices.forEach(g=>{g.min=Number(g.min);g.max=Number(g.max);g.options.forEach(o=>o.price=Number(o.price));});patch.supplements.forEach(o=>o.price=Number(o.price));
+            const issues=offerIssues(patch);if(issues.length){errorTarget=invalidTarget(patch);if(phone.matches&&optionsWrong()&&errorTarget?.closest('#promo-container-choices,#promo-container-supplements')){errorTarget=null;busy=false;$('btn-save-promo').disabled=false;return optionPages.openIssue();}throw Error(issues[0]);}errorTarget=null;patch.price=Number(patch.price);patch.mandatoryChoices.forEach(g=>{g.min=Number(g.min);g.max=Number(g.max);g.options.forEach(o=>o.price=Number(o.price));});patch.supplements.forEach(o=>o.price=Number(o.price));
             await service.offer({id:expected?.id||newId(),patch,expected});toast('Offre enregistrée.');busy=false;close(true);
         }catch(error){if(version===epoch){showError(error.message,errorTarget);if(!errorTarget)toast(error.message,'error');}}finally{busy=false;$('btn-save-promo').disabled=false;render();}
     }

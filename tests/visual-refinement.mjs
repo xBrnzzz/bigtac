@@ -55,7 +55,8 @@ try{
   await page.evaluate(()=>switchView('promotions'));
   check(await page.locator('#promotions-list [data-promo-action]').evaluateAll(buttons=>buttons.every(b=>b.getAttribute('aria-label')&&b.querySelector('svg')&&b.querySelector('span').classList.contains('sr-only'))),`${width}: promotion icon actions retain accessible names`);
   await page.evaluate(()=>switchView('menu'));await editProduct(page);
-  for(const name of ['Publication','Aperçu','Informations']){
+  if(width<768)check(await page.locator('#item-editor .menu-editor-tabs').count()===0&&await page.locator('#input-name').isVisible()&&await page.locator('#input-visible').count()===1&&await page.locator('#item-options .option-add').count()===1,`${width}: a dish is one page, with no tab row`);
+  else for(const name of ['Publication','Aperçu','Informations']){
    await page.locator('#item-editor [data-menu-action=editor-tab]').filter({hasText:name}).click();
    check(await page.locator('#item-editor .menu-editor-tabs [aria-pressed=true]').evaluate(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.left>=p.left-1&&r.right<=p.right+1;}),`${width}: active ${name} tab is visible`);
   }

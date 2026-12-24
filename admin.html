@@ -153,6 +153,7 @@
     <link rel="stylesheet" href="assets/admin-comfort.css">
     <link rel="stylesheet" href="assets/admin-phone.css">
     <link rel="stylesheet" href="assets/admin-desktop.css">
+    <link rel="stylesheet" href="assets/admin-character.css">
     <script type="module" src="assets/i18n.js"></script>
 </head>
 
@@ -376,7 +377,7 @@
         <div class="absolute inset-0" onclick="closePromoEditor()"></div>
         <div class="absolute flex flex-col z-10">
             <div class="flex justify-between items-center shrink-0">
-                <div><p class="editor-context" data-ui-copy="Promotions">Promotions</p><h3 id="promo-editor-title" data-ui-copy="Nouvelle promotion">Nouvelle promotion</h3></div>
+                <div><p class="editor-context" data-ui-copy="Promotions">Promotions</p><h3 id="promo-editor-title" tabindex="-1" data-ui-copy="Nouvelle promotion">Nouvelle promotion</h3></div>
                 <button type="button" onclick="closePromoEditor()" aria-label="Fermer" class="editor-close" data-ui-aria-label="Fermer"><i data-feather="x"></i><span data-ui-copy="Fermer">Fermer</span></button>
             </div>
             <div class="flex-1 overflow-y-auto min-h-0">
@@ -809,7 +810,7 @@
         }
 
         // Phase 4 reuses the existing offer editor and styling.
-        const promotionsWorkspace=createPromotions({session:orderActor,toast:(...args)=>showToast(...args),upload:uploadToCloudinary,settings:()=>settingsData});
+        const promotionsWorkspace=createPromotions({library:menuWorkspace.library,session:orderActor,toast:(...args)=>showToast(...args),upload:uploadToCloudinary,settings:()=>settingsData});
         const settingsEditor=createSettingsEditor({session:orderActor,toast:(...args)=>showToast(...args),upload:uploadToCloudinary});
         const storefrontEditor=createStorefrontEditor({session:orderActor,toast:(...args)=>showToast(...args),upload:uploadToCloudinary});
         mountPhoneAdmin();

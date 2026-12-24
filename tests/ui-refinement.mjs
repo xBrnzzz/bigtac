@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import {translations} from '../assets/i18n.js';
 import {startFixtureServer} from './fixtures/server.mjs';
 import {startAdminFixtureServer} from './fixtures/admin-server.mjs';
-import { editPromotion } from './fixtures/phone-admin.mjs';
+import { addOptions, editPromotion, finishOptions } from './fixtures/phone-admin.mjs';
 
 let checks=0,production=0;const errors=[];
 const check=(value,label)=>{assert.ok(value,label);checks++;};
@@ -62,7 +62,7 @@ try{
   await discard(page,()=>page.evaluate(()=>switchView('menu')),true);await page.locator('#view-menu').waitFor({state:'visible'});check(await page.evaluate(()=>__adminFixture.writes.length===0),`${width}: discarded draft creates no writes`);
   await page.evaluate(()=>switchView('promotions'));await editPromotion(page);await page.waitForFunction(()=>!document.getElementById('btn-save-promo').disabled);await page.locator('#promo-name').fill('Saved local');await page.locator('#btn-save-promo').click();await page.locator('#promo-editor').waitFor({state:'hidden'});check(await page.evaluate(()=>__adminFixture.data.promotions[0].name==='Saved local'),`${width}: save persists without discard prompt`);
   if(width===390){
-   for(const change of [async()=>{await page.locator('#promo-tab-publish').click();await page.locator('#promo-visible').uncheck();},async()=>{await page.locator('#promo-tab-publish').click();await page.locator('#promo-start').fill('2030-01-01T12:00');},()=>page.evaluate(()=>addPromoChoiceGroup()),()=>page.locator('#promo-image-file').setInputFiles({name:'local.png',mimeType:'image/png',buffer:Buffer.from('fixture image')})]){
+   for(const change of [async()=>{await page.locator('#promo-visible').uncheck();},async()=>{await page.locator('#promo-start').fill('2030-01-01T12:00');},async()=>{await addOptions(page,'sizes','promo');await finishOptions(page,'promo');},()=>page.locator('#promo-image-file').setInputFiles({name:'local.png',mimeType:'image/png',buffer:Buffer.from('fixture image')})]){
     await editPromotion(page);await page.waitForFunction(()=>!document.getElementById('btn-save-promo').disabled);await change();await discard(page,()=>page.evaluate(()=>closePromoEditor()));check(await page.locator('#promo-editor').isVisible(),'Non-text edit protected');await discard(page,()=>page.evaluate(()=>closePromoEditor()),true);
    }
   }

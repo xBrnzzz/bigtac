@@ -60,3 +60,22 @@ export async function openSiteEditor(page) {
     if (isPhone(page)) await openSettings(page, 'settings-appearance');
     else await page.locator('#edit-storefront').click();
 }
+
+// On phones a dish or an offer is one page: choices and supplements are lines that open their own page.
+export const optionPage = (page, kind = 'item') => page.locator(`#${kind}-options-page`);
+export async function addOptions(page, ready, kind = 'item') {
+    await page.locator(`#${kind}-options .option-add`).click();
+    await optionPage(page, kind).locator(`[data-ready="${ready}"]`).click();
+}
+export async function writeOption(page, name, price = '', kind = 'item') {
+    const dialog = optionPage(page, kind), index = await dialog.locator('.option-row').count() - 1;
+    await dialog.locator('.option-row').nth(index).locator('[data-row-field=name]').fill(name);
+    if (price !== '') await dialog.locator('.option-row').nth(index).locator('[data-row-field=price]').fill(String(price));
+}
+export async function finishOptions(page, kind = 'item') {
+    await optionPage(page, kind).locator('[data-option-action=done]').click();
+}
+export async function openPreview(page) {
+    if (isPhone(page)) await page.locator('#item-editor [data-menu-action="phone-preview"]').click();
+    else await page.locator('#item-editor [data-tab=preview]').click();
+}

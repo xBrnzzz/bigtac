@@ -65,7 +65,7 @@
     #admin-app#admin-app#admin-app #view-overview .admin-quick-actions { display:block; margin-top:4px; }
     #admin-app#admin-app#admin-app #view-overview .admin-quick-actions .admin-button { display:flex; justify-content:flex-start; gap:14px; width:100%; min-height:52px; margin:0; padding:0; border:0; border-top:1px solid var(--desk-line); border-radius:0; background:none!important; box-shadow:none!important; color:var(--admin-text); font-size:15px; font-weight:500; text-align:start; }
     #admin-app#admin-app#admin-app #view-overview .admin-quick-actions .admin-button:first-child { border-top:0; }
-    #admin-app#admin-app#admin-app #view-overview .admin-quick-actions .admin-button:hover { color:var(--admin-primary); }
+    #admin-app#admin-app#admin-app #view-overview .admin-quick-actions .admin-button:hover { color:var(--admin-orange-ink); }
     #admin-app#admin-app#admin-app #view-overview .admin-quick-actions .admin-button svg { width:20px; height:20px; color:var(--admin-muted); }
     #admin-app#admin-app#admin-app #view-overview .admin-quick-actions .admin-action-label { font-size:15px; font-weight:500; }
     #admin-app#admin-app#admin-app #view-overview .admin-recent-table { font-size:14px; }

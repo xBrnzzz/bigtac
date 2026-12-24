@@ -283,7 +283,7 @@ try {
     await studio.locator('#view-orders .order-card').first().waitFor();
     const paper = () => studio.locator('#view-orders .order-card').first().evaluate(el => getComputedStyle(el).backgroundColor);
     const rail = () => studio.locator('.admin-sidebar').evaluate(el => Math.round(el.getBoundingClientRect().width));
-    assert.equal(await paper(), 'rgb(255, 255, 255)');
+    assert.equal(await paper(), 'rgb(255, 253, 249)', 'Classique cards are cream paper');
     const classicRail = await rail();
     await studio.evaluate(() => {__adminFixture.data.settings[0].storefront = {theme:'charbon'}; __adminFixture.emit();});
     assert.equal(await studio.locator('html').getAttribute('data-site-mode'), 'dark');
@@ -293,7 +293,7 @@ try {
     assert.equal(await studio.locator('#view-orders .order-card').first().evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
     await studio.evaluate(() => {__adminFixture.data.settings[0].storefront = {theme:'bigtac'}; __adminFixture.emit();});
     assert.equal(await studio.locator('html').getAttribute('data-site-mode'), 'light');
-    assert.equal(await paper(), 'rgb(255, 255, 255)');
+    assert.equal(await paper(), 'rgb(255, 253, 249)', 'Classique cards are cream paper');
     assert.equal(await rail(), classicRail, 'The classic sidebar returns unchanged');
 
     // The editor's theme choice resets saved colours to the theme's own and previews its default mode.

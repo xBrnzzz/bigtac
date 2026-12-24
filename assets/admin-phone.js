@@ -7,30 +7,37 @@ import { setUiText, uiMarkup, uiText } from './i18n.js';
 const $ = id => document.getElementById(id);
 const press = target => (typeof target === 'string' ? document.querySelector(target) : target)?.click();
 
+/* ---------- The sheet behind "···" ---------- */
+let sheetDialog = null, rows = [];
+function sheet() {
+    if (sheetDialog) return sheetDialog;
+    sheetDialog = document.createElement('dialog');
+    sheetDialog.id = 'phone-sheet'; sheetDialog.className = 'phone-sheet'; sheetDialog.setAttribute('aria-labelledby', 'phone-sheet-title');
+    sheetDialog.innerHTML = `<header><h2 id="phone-sheet-title" tabindex="-1" autofocus></h2><button type="button" class="phone-close" aria-label="${uiText('Fermer')}" data-ui-aria-label="Fermer">${icon('x')}</button></header><div class="phone-rows"></div>`;
+    $('admin-app').append(sheetDialog);
+    sheetDialog.addEventListener('click', event => {
+        if (event.target === sheetDialog || event.target.closest('.phone-close')) return sheetDialog.close();
+        const row = event.target.closest('[data-row]');
+        if (!row) return;
+        sheetDialog.close();
+        rows[row.dataset.row][2]();
+    });
+    return sheetDialog;
+}
+export function openSheet(title, entries) {
+    rows = entries.filter(Boolean);
+    const dialog = sheet();
+    setUiText($('phone-sheet-title'), title);
+    dialog.querySelector('.phone-rows').innerHTML = rows.map(([glyph, label, , hint, state], index) =>
+        `<button type="button" class="phone-row" data-row="${index}" ${state === 'danger' ? 'data-danger' : ''} ${state === 'off' ? 'disabled' : ''}>${icon(glyph)}<span><strong>${uiMarkup(label)}</strong>${hint ? `<small>${uiMarkup(hint)}</small>` : ''}</span></button>`).join('');
+    dialog.showModal();
+}
+
 export function mountPhoneAdmin() {
     const phone = matchMedia('(max-width:767px)');
     const optionsButton = (id, label) => `<button type="button" id="${id}" class="phone-options" aria-haspopup="dialog" aria-label="${uiText(label)}" data-ui-aria-label="${label}">${icon('more')}</button>`;
 
-    /* ---------- The sheet behind "···" ---------- */
-    const sheet = document.createElement('dialog');
-    sheet.id = 'phone-sheet'; sheet.className = 'phone-sheet'; sheet.setAttribute('aria-labelledby', 'phone-sheet-title');
-    sheet.innerHTML = `<header><h2 id="phone-sheet-title"></h2><button type="button" class="phone-close" aria-label="${uiText('Fermer')}" data-ui-aria-label="Fermer">${icon('x')}</button></header><div class="phone-rows"></div>`;
-    $('admin-app').append(sheet);
-    let rows = [];
-    function openSheet(title, entries) {
-        rows = entries.filter(Boolean);
-        setUiText($('phone-sheet-title'), title);
-        sheet.querySelector('.phone-rows').innerHTML = rows.map(([glyph, label, , hint, state], index) =>
-            `<button type="button" class="phone-row" data-row="${index}" ${state === 'danger' ? 'data-danger' : ''} ${state === 'off' ? 'disabled' : ''}>${icon(glyph)}<span><strong>${uiMarkup(label)}</strong>${hint ? `<small>${uiMarkup(hint)}</small>` : ''}</span></button>`).join('');
-        sheet.showModal();
-    }
-    sheet.addEventListener('click', event => {
-        if (event.target === sheet || event.target.closest('.phone-close')) return sheet.close();
-        const row = event.target.closest('[data-row]');
-        if (!row) return;
-        sheet.close();
-        rows[row.dataset.row][2]();
-    });
+    sheet();
 
     /* ---------- Menu ---------- */
     const menu = $('view-menu'), grid = $('items-grid'), more = selector => menu.querySelector(`[data-menu-action="${selector}"]`);

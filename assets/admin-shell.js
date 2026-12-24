@@ -41,7 +41,7 @@ export function mountAdminShell({ pause } = {}) {
             <div id="admin-content-slot"></div>
         </div>
         <nav id="admin-bottom-nav" class="admin-bottom-nav" aria-label="Navigation mobile" data-ui-aria-label="Navigation mobile"></nav>
-        <dialog id="admin-more" class="admin-more" aria-labelledby="admin-more-title"><header><h2 id="admin-more-title" data-ui-copy="Votre espace">Votre espace</h2><button id="admin-more-close" class="admin-icon-button" aria-label="Fermer le menu" data-ui-aria-label="Fermer le menu">${icon('x')}</button></header><div class="admin-more-identity"><span class="admin-avatar" aria-hidden="true">E</span><span><strong data-staff-name></strong><small data-staff-role></small></span></div><nav id="admin-more-nav"></nav><a class="admin-button" href="index.html" target="_blank" rel="noopener" data-i18n="admin.view_site">Voir le site client</a><button id="admin-more-logout" class="admin-button" data-i18n="admin.logout">Déconnexion</button></dialog>`;
+        <dialog id="admin-more" class="admin-more" aria-labelledby="admin-more-title"><header><h2 id="admin-more-title" tabindex="-1" autofocus data-ui-copy="Votre espace">Votre espace</h2><button id="admin-more-close" class="admin-icon-button" aria-label="Fermer le menu" data-ui-aria-label="Fermer le menu">${icon('x')}</button></header><div class="admin-more-identity"><span class="admin-avatar" aria-hidden="true">E</span><span><strong data-staff-name></strong><small data-staff-role></small></span></div><nav id="admin-more-nav"></nav><a class="admin-button" href="index.html" target="_blank" rel="noopener" data-i18n="admin.view_site">Voir le site client</a><button id="admin-more-logout" class="admin-button" data-i18n="admin.logout">Déconnexion</button></dialog>`;
     document.body.append(shell);
     const storeDialog = document.createElement('dialog');
     storeDialog.id = 'admin-store-dialog'; storeDialog.className = 'admin-store-dialog'; storeDialog.setAttribute('aria-labelledby', 'admin-store-title');
@@ -138,7 +138,8 @@ export function mountAdminShell({ pause } = {}) {
             const open = !editor.classList.contains('hidden');
             if (open && activeEditor!==editor) {
                 returnFocus=document.activeElement; activeEditor=editor; shell.inert=true;
-                queueMicrotask(()=>focusables(editor)[0]?.focus({preventScroll:true}));
+                // The title, not the close button: a ring around "×" looks like something to do.
+                queueMicrotask(()=>(editor.querySelector('[tabindex="-1"]:is(h2,h3)')||focusables(editor)[0])?.focus({preventScroll:true}));
             } else if (!open && activeEditor===editor) {
                 activeEditor=null; shell.inert=shell.hidden;
                 if (!shell.hidden) (returnFocus?.isConnected ? returnFocus : views).focus({preventScroll:true});
