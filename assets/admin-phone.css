@@ -1,7 +1,7 @@
 /* The Admin on phones (assets/admin-phone.js): one title, one main button, one row of choices,
    then the work. Flat rows instead of boxes inside boxes, and colour only where something needs doing.
    Loaded last. The repeated #admin-app outranks the theme files, which already use two ids. */
-.phone-options,.phone-actions,.phone-hint,.phone-column,.phone-label,.phone-link,.phone-back,.phone-settings,.phone-preferences,.promo-entry .phone-options,.orders-search-row .phone-close { display:none; }
+.phone-options,.phone-actions,.phone-hint,.phone-column,.phone-label,.phone-link,.phone-back,.phone-settings,.phone-preferences,.photo-badge,.date-empty,.promo-entry .phone-options,.orders-search-row .phone-close { display:none; }
 
 /* An opened panel starts on its title, so the title is not a control and shows no ring. */
 :is(.option-page h2,.menu-dialog h2,#promo-editor-title,#phone-sheet-title,.admin-more h2):not(#_#_#_#_):focus { outline:none; }
@@ -311,129 +311,6 @@
     :is(.menu-dialog,#promo-editor):not(#_#_#_) :is(footer,.promo-editor-footer) .admin-button { min-height:48px; border-radius:999px; box-shadow:none; font-size:16px; font-weight:600; }
     :is(.menu-dialog,#promo-editor):not(#_#_#_) :is(footer,.promo-editor-footer) .admin-button:not(.primary) { border:0; background:none; }
 
-    /* ---------- A dish or an offer: one short page. Each choice is a line that opens its own page (admin-options.js) ---------- */
-    :is(#item-editor,#promo-editor):not(#_#_#_) .menu-editor-tabs { display:none; }
-    .admin-body #promo-form.promo-form#promo-form, #promo-form:not(#_#_#_) { display:block; }
-    #promo-form:not(#_#_#_) > section[hidden] { display:none!important; }
-    :is(#item-form,#promo-form):not(#_#_#_) > section { display:block; margin:0; padding:0; border:0; background:none; box-shadow:none; }
-    :is(#item-form,#promo-form):not(#_#_#_) > section + section { margin-top:28px; }
-    :is(#item-form,#promo-form):not(#_#_#_) > section > :is(h3,h4) { margin:0 0 4px; font-size:18px; font-weight:700; }
-    :is(#item-form,#promo-form):not(#_#_#_) > [class~=editor-info] > h4, #item-form:not(#_#_#_) > [data-editor-panel=basic] > h3 { display:none; }
-    :is(#item-form,#promo-form):not(#_#_#_) .editor-basics { display:flex; flex-direction:column-reverse; gap:20px; }
-    :is(#item-form,#promo-form):not(#_#_#_) .editor-details { width:100%; }
-    /* The photo: a small picture and what to do with it. */
-    :is(#item-form,#promo-form):not(#_#_#_) .editor-media { width:100%; margin:0; }
-    :is(#item-form,#promo-form):not(#_#_#_) .editor-media h4, :is(#item-form,#promo-form):not(#_#_#_) :is(.catalog-photo-caption,.editor-photo-filename,.editor-image-placeholder > span) { display:none; }
-    :is(#item-form,#promo-form):not(#_#_#_) :is(.menu-image-editor,.promo-image-editor) { display:grid; grid-template-columns:92px minmax(0,1fr); gap:0 16px; align-content:center; align-items:center; }
-    :is(#item-form,#promo-form):not(#_#_#_) .editor-image-frame { grid-row:1 / span 4; width:92px; height:92px; border-radius:16px; background:var(--phone-tint); }
-    :is(#item-form,#promo-form):not(#_#_#_) .editor-photo-control { grid-column:2; }
-    :is(#item-form,#promo-form):not(#_#_#_) .editor-photo-button { justify-content:flex-start; min-height:44px; padding:0; border:0; background:none; box-shadow:none; color:var(--admin-text); font-size:16px; font-weight:600; text-decoration:underline; text-underline-offset:4px; }
-    :is(#item-form,#promo-form):not(#_#_#_) .editor-photo-help { grid-column:2; font-size:14px; line-height:1.4; }
-    #item-form:not(#_#_#_) .menu-image-editor button { grid-column:2; justify-self:start; justify-content:flex-start; min-height:44px; padding:0; border:0; background:none!important; font-size:15px; }
-    #item-form:not(#_#_#_) .menu-image-editor button svg, #item-form:not(#_#_#_) .menu-image-editor:has(#menu-image-preview[hidden]) button { display:none; }
-    #item-form:not(#_#_#_) #menu-upload-progress { grid-column:2; margin:0; font-size:14px; }
-    /* Fields */
-    :is(#item-form,#promo-form):not(#_#_#_#_) :is(input:not([type=checkbox],[type=file]),select,textarea) { background:var(--admin-surface)!important; }
-    :is(#item-editor > footer,#promo-editor .promo-editor-footer):not(#_#_#_) .primary svg { display:none; }
-    :is(#item-form,#promo-form):not(#_#_#_) .editor-details :is(.menu-field > span,label), #promo-form:not(#_#_#_) .promo-schedule label { font-size:15px; font-weight:600; }
-    :is(#item-form,#promo-form):not(#_#_#_) :is(.menu-field,.editor-details > div) { margin-bottom:18px; }
-    :is(#item-form,#promo-form):not(#_#_#_) :is(.menu-field:last-child,.editor-details > div:last-child,.menu-field-pair .menu-field) { margin-bottom:0; }
-    #item-form:not(#_#_#_) .menu-field-pair { grid-template-columns:minmax(0,1fr) 116px; gap:14px; margin-bottom:18px; }
-    #item-form:not(#_#_#_) .editor-details { display:flex; flex-direction:column; }
-    #item-form:not(#_#_#_) .editor-details > [for=input-desc] { order:1; margin-top:18px; }
-    #promo-form:not(#_#_#_) .promo-identity-fields { grid-template-columns:minmax(0,1fr) 116px; gap:14px; }
-    :is(#item-form,#promo-form):not(#_#_#_) textarea { min-height:84px; }
-    /* What is on the menu: three switches */
-    :is(#item-form .menu-check,#promo-form .editor-publication):not(#_#_#_) { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; gap:16px; min-height:60px; margin:0; padding:8px 0; border:0; border-radius:0; background:none; box-shadow:none!important; font-size:16px; font-weight:600; }
-    :is(#item-form .menu-check + .menu-check,#item-form .menu-help + .menu-check):not(#_#_#_) { border-top:1px solid var(--phone-line); }
-    #item-form:not(#_#_#_) [data-editor-panel=publish] .menu-help { margin:-6px 68px 12px 0; font-size:14px; }
-    [dir=rtl] #item-form:not(#_#_#_) [data-editor-panel=publish] .menu-help { margin:-6px 0 12px 68px; }
-    #item-form:not(#_#_#_) [data-editor-panel=publish] .menu-help:last-child { display:none; }
-    #promo-form:not(#_#_#_) .promo-schedule > p { font-size:14px; }
-    #promo-form:not(#_#_#_) .promo-schedule > h4 + p { display:none; }
-    #promo-form:not(#_#_#_) .promo-schedule > p { margin:12px 0; }
-    #promo-form:not(#_#_#_) .promo-schedule > label:not(.editor-publication) { display:block; margin-bottom:14px; }
-    :is(#item-form .menu-check input,#promo-form .editor-publication input,.option-switch input):not(#_#_#_) {
-        -webkit-appearance:none; appearance:none; position:relative; flex:none; width:52px; min-width:52px; height:30px; min-height:0; margin:0; border:0!important; border-radius:999px;
-        background:color-mix(in srgb,var(--admin-text) 40%,var(--admin-surface)); cursor:pointer;
-    }
-    :is(#item-form .menu-check input,#promo-form .editor-publication input,.option-switch input):not(#_#_#_)::before { content:""; position:absolute; top:3px; inset-inline-start:3px; width:24px; height:24px; border-radius:50%; background:#fff; }
-    :is(#item-form .menu-check input,#promo-form .editor-publication input,.option-switch input):not(#_#_#_):checked { background:#1f7a53; }
-    :is(#item-form .menu-check input,#promo-form .editor-publication input,.option-switch input):not(#_#_#_):checked::before { inset-inline-start:25px; }
-    .form-ends:not(#_#_#_) { display:grid; justify-items:start; margin-top:20px; border-top:1px solid var(--phone-line); }
-    #item-form:not(#_#_#_) .form-ends .admin-button { min-height:52px; padding:0; border:0; background:none!important; box-shadow:none!important; color:var(--admin-text); font-size:16px; font-weight:600; }
-    .form-ends:not(#_#_#_) .admin-button svg { display:none; }
-    #item-form:not(#_#_#_) .form-ends [data-menu-action=delete-product] { color:var(--admin-negative); }
-    #item-editor:not(#_#_#_) > footer [data-dialog], #promo-editor:not(#_#_#_) .promo-editor-footer > .admin-button:not(.primary) { display:none; }
-    #promo-editor:not(#_#_#_) .promo-editor-footer { display:block; padding-inline:20px; }
-    :is(#item-editor > footer,#promo-editor .promo-editor-footer):not(#_#_#_) .primary { width:100%; }
-    .option-page:not(#_#_#_) > footer .primary { width:100%; min-height:48px; margin:0; border-radius:999px; box-shadow:none; font-size:16px; font-weight:600; }
-
-    /* One line for one choice */
-    .option-lines:not(#_#_#_) { display:block; }
-    .option-lines:not(#_#_#_) > button { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:12px 0; border:0; border-radius:0; background:none; box-shadow:none; color:var(--admin-text); font-family:inherit; text-align:start; cursor:pointer; }
-    .option-lines:not(#_#_#_) > button + button { border-top:1px solid var(--phone-line); }
-    .option-line:not(#_#_#_) > span { flex:1; min-width:0; }
-    .option-line:not(#_#_#_) strong { display:block; font-size:16px; font-weight:600; line-height:1.4; }
-    .option-line:not(#_#_#_) small { display:block; color:var(--admin-muted); font-size:14px; line-height:1.45; }
-    .option-line:not(#_#_#_) small[data-wrong] { color:var(--admin-negative); font-weight:600; }
-    .option-line:not(#_#_#_) .option-line-names { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .option-line:not(#_#_#_) > svg { flex:none; width:20px; height:20px; color:var(--admin-muted); transform:rotate(-90deg); }
-    [dir=rtl] .option-line:not(#_#_#_) > svg { transform:rotate(90deg); }
-    .option-lines:not(#_#_#_) > .option-add { min-height:56px; color:var(--admin-orange-ink); font-size:16px; font-weight:600; }
-    .option-add:not(#_#_#_) svg { width:20px; height:20px; }
-
-    /* The page of one choice */
-    .option-page:not(#_#_#_) { --phone-line:color-mix(in srgb,var(--admin-text) 11%,transparent); --phone-tint:color-mix(in srgb,var(--admin-text) 6%,transparent); position:fixed; inset:0; width:100%; max-width:100%; height:100dvh; max-height:100dvh; margin:0; padding:0; border:0; background:var(--admin-surface); color:var(--admin-text); font-family:var(--font); overflow:hidden; }
-    .option-page:not(#_#_#_)[open] { display:flex; flex-direction:column; }
-    .option-page:not(#_#_#_)::backdrop { background:var(--admin-surface); }
-    .option-page:not(#_#_#_) > header { display:flex; align-items:center; gap:8px; flex:none; padding:12px 20px 8px 10px; padding-top:max(12px,env(safe-area-inset-top)); }
-    [dir=rtl] .option-page:not(#_#_#_) > header { padding-inline:10px 20px; }
-    .option-page:not(#_#_#_) > header h2 { min-width:0; margin:0; overflow:hidden; font-size:22px; font-weight:700; line-height:1.3; letter-spacing:-.02em; text-overflow:ellipsis; white-space:nowrap; }
-    .option-page:not(#_#_#_) .phone-back { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; color:inherit; }
-    .option-page:not(#_#_#_) .phone-back svg { width:22px; height:22px; transform:scaleX(-1); }
-    [dir=rtl] .option-page:not(#_#_#_) .phone-back svg { transform:none; }
-    .option-page-body:not(#_#_#_) { flex:1; min-height:0; padding:12px 20px 28px; overflow-y:auto; overscroll-behavior:contain; }
-    .option-page-body:not(#_#_#_) > h3 { margin:32px 0 4px; font-size:18px; font-weight:700; }
-    .option-page:not(#_#_#_) > footer { flex:none; padding:12px 20px max(12px,env(safe-area-inset-bottom)); border-top:1px solid var(--phone-line); }
-    .option-page:not(#_#_#_) > footer[hidden] { display:none; }
-    .option-note:not(#_#_#_) { margin:0 0 8px; color:var(--admin-muted); font-size:15px; line-height:1.5; }
-    .option-shared-names:not(#_#_#_) { margin:0 0 20px; font-size:16px; line-height:1.6; }
-    .option-name:not(#_#_#_) { display:block; font-size:15px; font-weight:600; }
-    .option-page:not(#_#_#_) :is(input[type=text],input[type=number]) { display:block; width:100%; min-width:0; min-height:52px; margin:0; padding:10px 14px; border:1.5px solid color-mix(in srgb,var(--admin-text) 40%,transparent); border-radius:12px; background:var(--admin-surface); box-shadow:none; color:var(--admin-text); font:500 16px/1.4 var(--font); }
-    .option-page:not(#_#_#_) input::placeholder { color:var(--admin-muted); opacity:1; }
-    .option-name:not(#_#_#_) input { margin-top:8px; }
-    .option-page:not(#_#_#_) :is(input,button):focus-visible { outline:2px solid var(--admin-primary); outline-offset:2px; }
-    .option-page:not(#_#_#_) :is(input[type=text],input[type=number]):focus-visible { outline-offset:-2px; }
-    .option-rules:not(#_#_#_) { min-width:0; margin:28px 0 0; padding:0; border:0; }
-    .option-rules:not(#_#_#_) legend { padding:0; font-size:18px; font-weight:700; }
-    .option-pick:not(#_#_#_) { display:flex; gap:4px; margin-top:12px; padding:4px; border-radius:14px; background:var(--phone-tint); }
-    .option-pick:not(#_#_#_) button { flex:1; min-height:48px; border:0; border-radius:10px; background:none; color:var(--admin-text); font:600 16px/1.3 var(--font); }
-    .option-pick:not(#_#_#_) button[aria-pressed=true] { background:var(--admin-surface); color:var(--admin-orange-ink); box-shadow:0 1px 3px #0002; }
-    :root[data-site-mode=dark] .option-pick:not(#_#_#_) button[aria-pressed=true] { background:color-mix(in srgb,var(--admin-text) 20%,var(--admin-surface)); }
-    :is(.option-step,.option-switch):not(#_#_#_) { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:64px; padding:10px 0; font-size:16px; font-weight:600; }
-    .option-rules:not(#_#_#_) > * + :is(.option-step,.option-switch) { border-top:1px solid var(--phone-line); }
-    .option-pick:not(#_#_#_) + * { margin-top:8px; border-top:0!important; }
-    .option-switch:not(#_#_#_) small { display:block; color:var(--admin-muted); font-size:14px; font-weight:400; line-height:1.4; }
-    .option-step:not(#_#_#_) > div { display:flex; align-items:center; gap:4px; }
-    .option-step:not(#_#_#_) button { width:44px; height:44px; border:0; border-radius:50%; background:var(--phone-tint); color:var(--admin-text); font:500 22px/1 var(--font); }
-    .option-step:not(#_#_#_) button:disabled { opacity:.35; }
-    .option-step:not(#_#_#_) output { min-width:44px; padding-inline:6px; font-variant-numeric:tabular-nums; text-align:center; }
-    .option-error:not(#_#_#_) { margin:20px 0 0; color:var(--admin-negative); font-size:15px; font-weight:600; line-height:1.5; }
-    .option-head:not(#_#_#_) { display:grid; grid-template-columns:minmax(0,1fr) 92px 44px; gap:8px; align-items:end; margin:28px 0 8px; font-size:15px; font-weight:600; line-height:1.3; }
-    .option-row:not(#_#_#_) { display:grid; grid-template-columns:minmax(0,1fr) 92px 44px; gap:8px; align-items:center; margin-bottom:8px; }
-    .option-row:not(#_#_#_) > button { display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; color:var(--admin-muted); }
-    .option-row:not(#_#_#_) > button svg { width:22px; height:22px; }
-    .option-row:not(#_#_#_)[data-new] > button { visibility:hidden; }
-    .option-row:not(#_#_#_)[data-new] input { border-style:dashed; }
-    .option-row:not(#_#_#_) > small { display:none; grid-column:1 / -1; margin-top:-4px; color:var(--admin-negative); font-size:14px; }
-    .option-row:not(#_#_#_)[data-off] > small { display:block; }
-    .option-row:not(#_#_#_)[data-off] input { color:var(--admin-muted); }
-    :is(.option-ends,.option-page-body > .option-remove):not(#_#_#_) { margin-top:20px; }
-    .option-ends:not(#_#_#_) { display:grid; justify-items:start; }
-    .option-page:not(#_#_#_) :is(.option-ends > button,.option-remove) { min-height:48px; padding:0; border:0; background:none; color:var(--admin-text); font:600 16px/1.4 var(--font); text-align:start; }
-    .option-page:not(#_#_#_) :is(.option-remove,.option-ends > .option-remove) { color:var(--admin-negative); }
-
     /* Nothing under 13. */
     :is(.menu-dialog,#promo-editor,.storefront-editor):not(#_#_#_) .admin-button { font-size:14px; }
     #admin-app#admin-app#admin-app :is(.admin-team-list,.admin-more-identity,#orders-filters,.menu-tools,.catalog-filter-panel) :is(p,small,span,td,th,label,.admin-button) { font-size:13px; }
@@ -464,48 +341,12 @@
     .order-detail:not(#_#_#_) section h3 { font-size:18px; font-weight:700; }
     .order-detail:not(#_#_#_) section h3 svg { display:none; }
 
-    /* ---------- Settings ---------- */
-    #admin-app .phone-settings .desk-row { display:none!important; }
-    #admin-app#admin-app#admin-app #view-settings :is(.settings-jump,.admin-page-heading p,#admin-settings-feedback:not(:has(+ #admin-settings-retry:not([hidden]))),#settings-appearance,#settings-service > h3) { display:none; }
-    #admin-app#admin-app#admin-app #view-settings .admin-page-heading { display:block; margin:0 0 8px; }
-    #admin-app#admin-app#admin-app #view-settings :is(.admin-panel,.settings-section,.settings-hours) { margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
-    #admin-app#admin-app#admin-app #settings-service .admin-setting-row { position:relative; display:flex; flex-wrap:nowrap; align-items:center; gap:16px; min-height:64px; padding:12px 0; border:0; border-bottom:1px solid var(--phone-line); }
-    #admin-app#admin-app#admin-app #settings-service .admin-setting-row :is(label,strong) { font-weight:600; }
-    #admin-app#admin-app#admin-app #settings-service .admin-setting-row p { margin:0; }
-    /* The whole pause row is the button. */
-    #admin-app#admin-app#admin-app #settings-pause#settings-pause { position:absolute; inset:0; width:100%; min-height:0; margin:0; border:0; border-radius:0; background:none!important; box-shadow:none; color:transparent; font-size:0; }
-    #admin-app#admin-app#admin-app .admin-setting-row:has(#settings-pause)::after { content:""; flex:none; width:9px; height:9px; margin:0 8px; border:solid var(--admin-muted); border-width:2px 2px 0 0; transform:rotate(45deg); }
-    [dir=rtl] #admin-app#admin-app#admin-app .admin-setting-row:has(#settings-pause)::after { transform:rotate(-135deg); }
-
-    #admin-app .phone-settings { display:block; }
-    #admin-app .phone-settings .phone-row { min-height:68px!important; }
-    #admin-app .phone-settings .phone-row > svg { width:18px; height:18px; }
-    #admin-app .phone-settings > p { margin:20px 0 0; color:var(--admin-muted); font-size:14px; line-height:1.5; }
-    [dir=rtl] #admin-app .phone-settings .phone-row > svg { transform:scaleX(-1); }
-    #admin-app#admin-app#admin-app #view-settings:not([data-section=""]) :is(#settings-service,#phone-settings,.admin-page-heading h2) { display:none; }
-    #admin-app#admin-app#admin-app .phone-back { align-items:center; gap:8px; min-height:44px; padding:0; border:0; background:none; color:var(--admin-text); font-size:16px; font-weight:600; }
-    #admin-app #view-settings:not([data-section=""]) .phone-back { display:flex!important; }
-    #admin-app .phone-back svg { width:20px; height:20px; transform:scaleX(-1); }
-    [dir=rtl] #admin-app .phone-back svg { transform:none; }
-    #admin-app#admin-app#admin-app #restaurant-profile-form { display:block; margin:0; padding:0; }
-    #admin-app#admin-app#admin-app #restaurant-profile-form > :is(.settings-section,.settings-hours) { display:none; }
-    #admin-app#admin-app#admin-app #view-settings[data-section=settings-identity] #settings-identity,
-    #admin-app#admin-app#admin-app #view-settings[data-section=settings-contact] #settings-contact,
-    #admin-app#admin-app#admin-app #view-settings[data-section=settings-links] #settings-links,
-    #admin-app#admin-app#admin-app #view-settings[data-section=settings-weekly-hours] #settings-weekly-hours { display:block; }
-    #admin-app#admin-app#admin-app #restaurant-profile-form :is(h3,.settings-hours > legend) { float:none; width:auto; margin:4px 0; padding:0; color:var(--admin-text); font-size:26px; font-weight:700; line-height:1.25; letter-spacing:-.02em; }
-    #admin-app#admin-app#admin-app #restaurant-profile-form .settings-section-help { margin:0 0 20px; font-size:15px; }
-    #admin-app#admin-app#admin-app #restaurant-profile-form .settings-field > span, #admin-app#admin-app#admin-app #restaurant-profile-form .settings-modes legend { color:var(--admin-text); font-size:16px; font-weight:600; }
-    #admin-app#admin-app#admin-app #restaurant-profile-form .settings-field input:not([type=file]) { min-height:52px; border:1.5px solid color-mix(in srgb,var(--admin-text) 45%,transparent)!important; border-radius:12px; background:var(--admin-surface)!important; font-size:16px; }
-    #admin-app#admin-app#admin-app #restaurant-profile-form .settings-modes { display:block; }
-    #admin-app#admin-app#admin-app #restaurant-profile-form .settings-modes label { flex-direction:row-reverse; justify-content:space-between; min-height:56px; border-top:1px solid var(--phone-line); font-size:16px; }
-
-    #admin-app#admin-app#admin-app #settings-weekly-hours > * { margin-inline:0; padding-inline:0; }
-
-    /* The save bar appears with the first change and stays above the bottom bar. */
+    /* ---------- Settings: the bar to save (the pages themselves are in admin-groups.css) ---------- */
+    /* The save bar appears with the first change and stays above the bottom bar, with room for the raised "Plus". */
+    #admin-app#admin-app#admin-app #admin-bottom-nav { position:relative; z-index:21; }
     #admin-app#admin-app#admin-app #restaurant-profile-form .settings-save { display:none; }
     #admin-app#admin-app#admin-app #restaurant-profile-form[data-dirty=true] .settings-save {
-        position:fixed; z-index:20; inset-inline:0; bottom:calc(64px + env(safe-area-inset-bottom)); display:block; margin:0; padding:12px var(--phone-gap); border:0; border-top:1px solid var(--phone-line); border-radius:0;
+        position:fixed; z-index:20; inset-inline:0; bottom:calc(64px + env(safe-area-inset-bottom)); display:block; margin:0; padding:12px var(--phone-gap) 32px; border:0; border-top:1px solid var(--phone-line); border-radius:0;
         background:var(--admin-surface); box-shadow:none;
     }
     #admin-app#admin-app#admin-app #view-settings:has([data-dirty=true]) { padding-bottom:110px; }

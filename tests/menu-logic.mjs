@@ -68,7 +68,7 @@ try{
         await addOptions(p,'sizes');check((await names()).join()==='M,L,XL','Size starts with three options');
         check(await dialog.locator('[data-option-action=one]').getAttribute('aria-pressed')==='true'&&await dialog.locator('[data-rule-required]').isChecked(),'Size is one required choice');
         await dialog.locator('[data-rule-required]').uncheck();await press('back');
-        check((await p.locator('#item-options .option-line').first().innerText()).includes('Un choix facultatif'),'One optional choice is named as such');
+        check((await p.locator('#item-options .option-line').first().innerText()).includes('Facultatif'),'One optional choice is named as such');
         await p.locator('#item-options .option-line').first().click();
         await press('many');check(await output(0)==='2','Several starts at two');
         await press('max-more');check(await output(0)==='3','The limit goes up');await press('max-more');check(await output(0)==='Sans limite','Past the number of options there is no limit');

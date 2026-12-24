@@ -149,18 +149,19 @@ export function mountPhoneAdmin() {
     const value = name => form.elements.namedItem(name)?.value?.trim() || '';
     const checked = name => !!form.elements.namedItem(name)?.checked;
     const subjects = [
-        ['settings-identity', 'Identité du restaurant', () => value('restaurantName')],
-        ['settings-contact', 'Contact et adresse', () => value('phone') || value('address')],
-        ['settings-links', 'Liens et modes de commande', () => [['livraison', 'Livraison'], ['emporter', 'À emporter'], ['sur_place', 'Sur place']].filter(([key]) => checked('mode-' + key)).map(([, label]) => uiText(label)).join(', ')],
-        ['settings-weekly-hours', 'Horaires hebdomadaires', () => uiText(checked('useHours') ? 'Appliqués' : 'Non appliqués')]
+        ['settings-identity', 'Identité du restaurant', 'home', () => value('restaurantName')],
+        ['settings-contact', 'Contact et adresse', 'pin', () => value('phone') || value('address')],
+        ['settings-links', 'Liens et modes de commande', 'truck', () => [['livraison', 'Livraison'], ['emporter', 'À emporter'], ['sur_place', 'Sur place']].filter(([key]) => checked('mode-' + key)).map(([, label]) => uiText(label)).join(', ')],
+        ['settings-weekly-hours', 'Horaires hebdomadaires', 'clock', () => uiText(checked('useHours') ? 'Appliqués' : 'Non appliqués')]
     ];
+    const opened = [...subjects, ['settings-appearance', 'Vitrine en ligne', 'image', () => uiText('Couleurs, photo et textes du site')]];
     list.innerHTML = [['settings-service', 'Service en cours'], ['settings-appearance', 'Vitrine en ligne'], ...subjects].map(([id, label]) =>
         `<button type="button" class="phone-row desk-row" data-jump-section="${id}"><span><strong>${uiMarkup(label)}</strong></span></button>`).join('')
-        + [...subjects, ['settings-appearance', 'Vitrine en ligne', () => uiText('Couleurs, photo et textes du site')]].map(([id, label]) =>
-        `<button type="button" class="phone-row" data-open-section="${id}"><span><strong>${uiMarkup(label)}</strong><small></small></span>${icon('arrow')}</button>`).join('')
+        + `<h3>${uiMarkup('Votre restaurant')}</h3><div class="phone-group">` + opened.map(([id, label, sign]) =>
+        `<button type="button" class="phone-row" data-open-section="${id}"><i>${icon(sign)}</i><span><strong>${uiMarkup(label)}</strong><small></small></span>${icon('chevron-down')}</button>`).join('') + '</div>'
         + `<p>${uiMarkup('Les frais de livraison et le minimum de commande ne se changent pas encore ici. Vos réglages actuels sont gardés.')}</p>`;
     function describe() {
-        for (const [id, , read] of [...subjects, ['settings-appearance', '', () => uiText('Couleurs, photo et textes du site')]]) {
+        for (const [id, , , read] of opened) {
             const note = list.querySelector(`[data-open-section="${id}"] small`), text = read();
             if (note.textContent !== text) note.textContent = text;
         }
