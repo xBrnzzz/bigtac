@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {startAdminFixtureServer} from './fixtures/admin-server.mjs';
 import {startFixtureServer} from './fixtures/server.mjs';
+import { addOptions, editProduct, finishOptions, menuAction, openPreview, optionPage, writeOption } from './fixtures/phone-admin.mjs';
 const admin=await startAdminFixtureServer(),store=await startFixtureServer(),browser=await chromium.launch();
 let checks=0,production=0;const errors=[];
 const check=(value,label)=>{assert.ok(value,label);checks++;};
@@ -12,11 +13,11 @@ async function open(url,width){
 }
 const act=(page,action)=>page.locator(`#item-editor [data-menu-action="${action}"]`);
 try{
-    for(const width of [320,390,768,1440]){
+    for(const width of [768,1440]){
         const {page:p,context}=await open(admin.url+'/admin.html#menu',width);await p.locator('.menu-product').first().waitFor();
         const history=await p.evaluate(()=>JSON.stringify(__adminFixture.data.orders));
-        await p.locator('[data-product=tacos] [data-menu-action=edit]').click();
-        check(await p.locator('#input-desc').evaluate(e=>{const c=getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number);return c[0]>=220&&c[0]<250&&Math.max(...c.slice(0,3))-Math.min(...c.slice(0,3))<8;}),'Description has a quiet gray input surface');
+        await editProduct(p,p.locator('[data-product=tacos]'));
+        check(await p.locator('#input-desc').evaluate(e=>{const c=getComputedStyle(e);return parseFloat(c.borderTopWidth)>=1&&c.borderTopColor!==c.backgroundColor;}),'A field shows its edge on the paper');
         await act(p,'editor-tab').filter({hasText:'Choix'}).click();
         await p.locator('#menu-choice-template').selectOption('sizes');await act(p,'add-choice').click();
         check(await p.locator('#item-editor .menu-option-row').count()===3,'Template adds three draft options');
@@ -57,14 +58,44 @@ try{
         check(await p.evaluate(()=>{const g=__adminFixture.data.menuItems.find(row=>row.id==='tacos').mandatoryChoices[0];return g.type==='checkbox'&&g.min===1&&g.max===2&&new Set(g.options.map(o=>o.id)).size===4&&!('preset'in g);}), 'Save preserves stable IDs and existing rule contract');
         check(await p.evaluate(()=>JSON.stringify(__adminFixture.data.orders))===history,'Historical orders unchanged');await context.close();
     }
+    // The same rules on phones: one plain question instead of presets, minimum and maximum. The saved shape does not change.
+    for(const width of [320,390]){
+        const {page:p,context}=await open(admin.url+'/admin.html#menu',width);await p.locator('.menu-product').first().waitFor();
+        const dialog=optionPage(p),rows=dialog.locator('.option-row:not([data-new])'),names=()=>rows.locator('[data-row-field=name]').evaluateAll(all=>all.map(e=>e.value));
+        const press=action=>dialog.locator(`[data-option-action=${action}]`).click(),output=index=>dialog.locator('.option-step output').nth(index).innerText();
+        const menu=async(index,label)=>{await rows.nth(index).locator('[data-option-action=row-menu]').click();await p.locator('#phone-sheet .phone-row').filter({has:p.locator(`[data-ui-copy="${label}"]`)}).click();};
+        await editProduct(p,p.locator('[data-product=tacos]'));
+        await addOptions(p,'sizes');check((await names()).join()==='M,L,XL','Size starts with three options');
+        check(await dialog.locator('[data-option-action=one]').getAttribute('aria-pressed')==='true'&&await dialog.locator('[data-rule-required]').isChecked(),'Size is one required choice');
+        await dialog.locator('[data-rule-required]').uncheck();await press('back');
+        check((await p.locator('#item-options .option-line').first().innerText()).includes('Un choix facultatif'),'One optional choice is named as such');
+        await p.locator('#item-options .option-line').first().click();
+        await press('many');check(await output(0)==='2','Several starts at two');
+        await press('max-more');check(await output(0)==='3','The limit goes up');await press('max-more');check(await output(0)==='Sans limite','Past the number of options there is no limit');
+        await press('max-less');await press('max-less');check(await output(0)==='2','The limit comes back down');
+        await dialog.locator('[data-rule-required]').check();check(await output(1)==='1','A required choice asks for at least one');
+        await press('min-more');check(await output(1)==='2'&&await dialog.locator('[data-option-action=min-more]').isDisabled(),'The minimum never passes the maximum');await press('min-less');
+        await writeOption(p,'Spécial');check(await dialog.locator('.option-row[data-new]').count()===1&&await rows.count()===4,'Writing on the empty line adds an option and opens the next line');
+        await p.keyboard.press('Enter');check(await dialog.locator('.option-row[data-new] [data-row-field=name]').evaluate(e=>e===document.activeElement),'Enter goes to the next option');
+        await menu(3,'Retirer');check((await names()).join()==='M,L,XL','Only the chosen option is removed');
+        await menu(0,'Dupliquer');check((await names())[1]==='M (copie)','A copied option gets its own name');
+        await menu(0,'Descendre');check((await names())[0]==='M (copie)','Options can be moved');
+        await menu(2,'Mettre en rupture');check(await rows.nth(2).evaluate(e=>e.hasAttribute('data-off')&&e.querySelector('small').checkVisibility()),'A sold-out option says so');
+        check(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),`The choice page fits ${width}px`);
+        await rows.nth(0).locator('[data-row-field=price]').fill('4.5');
+        await finishOptions(p);p.once('dialog',d=>d.dismiss());await p.keyboard.press('Escape');check(await p.locator('#item-editor').isVisible(),'Unsaved choices remain protected');
+        await p.locator('#btn-save-item').click();await p.locator('#item-editor').waitFor({state:'hidden'});
+        check(await p.evaluate(()=>{const g=__adminFixture.data.menuItems.find(row=>row.id==='tacos').mandatoryChoices[0];return g.title==='Taille'&&g.type==='checkbox'&&g.min===1&&g.max===2&&new Set(g.options.map(o=>o.id)).size===4&&g.options[0].price===4.5&&g.options[1].price===0&&g.options[2].isAvailable===false&&Object.keys(g).sort().join()==='max,min,options,title,type';}),'The saved choice has the same shape as before');
+        await context.close();
+    }
     {
-        const {page:p,context}=await open(admin.url+'/admin.html#menu',390);await p.locator('.menu-product').first().waitFor();await p.locator('[data-menu-action=groups]').click();await p.locator('#menu-groups-dialog [data-menu-action=new-group]').click();
+        const {page:p,context}=await open(admin.url+'/admin.html#menu',390);await p.locator('.menu-product').first().waitFor();await menuAction(p,'groups');await p.locator('#menu-groups-dialog [data-menu-action=new-group]').click();
         await p.locator('#menu-group-editor .menu-template-details>summary').click();await p.locator('#menu-group-template').selectOption('sauces');p.once('dialog',dialog=>dialog.accept());await p.locator('#menu-group-editor [data-menu-action=group-template]').click();
         await p.locator('#menu-group-editor [data-selection-preset]').selectOption('atleast');await p.locator('#menu-group-editor .menu-rule-details>summary').click();await p.locator('#menu-group-editor [data-group-field=min]').fill('2');
         await p.locator('#menu-group-editor [data-menu-action=save-group]').click();await p.locator('#menu-group-editor').waitFor({state:'hidden'});
         check(await p.evaluate(()=>__adminFixture.data.modifierGroups[0].min===2&&__adminFixture.data.modifierGroups[0].max===0),'Shared group uses same preset contract');await p.keyboard.press('Escape');
-        await p.locator('[data-product=tacos] [data-menu-action=edit]').click();await p.locator('#input-price').fill('0.001');await act(p,'editor-tab').filter({hasText:'Aperçu'}).click();
-        check(await p.locator('#menu-product-preview').innerText().then(text=>text.includes('Corrigez les prix')),'Invalid draft money shows preview feedback');await context.close();
+        await editProduct(p,p.locator('[data-product=tacos]'));await p.locator('#input-price').fill('0.001');await openPreview(p);
+        check(await optionPage(p).innerText().then(text=>text.includes('Corrigez les prix')),'Invalid draft money shows preview feedback');await context.close();
     }
     {
         const {page:p,context}=await open(store.url,390);await p.locator('#menuContent .product-card').first().waitFor();

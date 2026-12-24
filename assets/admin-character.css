@@ -1,0 +1,79 @@
+/* The character of each theme. Both keep the same screens, the same order and the same button places
+   (admin-phone.css, admin-desktop.css): only colour, weight, lines, photos and shadows differ here.
+   Charbon: black bars, solid black choices, heavier titles, larger photos, and a shadow under what floats or waits for an answer.
+   Classique: cream, terracotta, lighter titles, thin lines, round photos, no shadow.
+   The restaurant's own colours, when it has chosen some, still win.
+   Loaded last. Lists and settings rows get neither boxes nor shadows, in either theme. */
+
+/* ==================== Charbon ==================== */
+:root[data-site-theme=charbon] #admin-app {
+    --bar:#161618; --pick:#161618; --on-pick:#fff;
+    --lift:0 1px 2px #0000000f,0 14px 30px -14px #00000047;
+    --lift-accent:0 16px 28px -14px color-mix(in srgb,var(--ch-accent) 75%,transparent);
+}
+/* On the dark side a shadow hardly shows, so what floats is a little lighter instead. */
+:root[data-site-theme=charbon][data-site-mode=dark] #admin-app { --bar:#0b0b0c; --pick:#f4f4f3; --on-pick:#161618; --lift:0 18px 34px -16px #000000b3; }
+:root[data-site-theme=charbon][data-site-mode=dark] { --admin-surface:color-mix(in srgb,var(--site-admin-surface,#1e1e21) 97%,#fff); }
+
+/* The bars are black, day and night. Everything inside reads its colours from here. */
+:root[data-site-theme=charbon] #admin-app :is(.admin-topbar,.admin-sidebar,#admin-bottom-nav) {
+    --admin-surface:var(--bar); --admin-text:#fff; --admin-muted:#b9b9c0; --admin-border:#ffffff24; --desk-line:#ffffff24; --desk-tint:#ffffff1f; --phone-line:#ffffff24; --phone-tint:#ffffff1f;
+    --ch-ink:#fff; --ch-soft-ink:#dcdce0; --ch-muted:#b9b9c0; --ch-faint:#ffffff17; --ch-line:#ffffff24; --admin-neutral-control:#ffffff17; --admin-neutral-hover:#ffffff29;
+    color:#fff;
+}
+:root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app :is(.admin-topbar,.admin-sidebar) { border-color:transparent; background:var(--bar)!important; }
+:root[data-site-theme=charbon] #admin-app :is(.admin-topbar,.admin-sidebar) .admin-avatar { background:#ffffff29; color:#fff; box-shadow:none; }
+:root[data-site-theme=charbon] body #admin-app #admin-bottom-nav#admin-bottom-nav#admin-bottom-nav { border-color:transparent; background:var(--bar); }
+:root[data-site-theme=charbon] body #admin-app #admin-bottom-nav#admin-bottom-nav#admin-bottom-nav .admin-nav-link { color:#b9b9c0!important; }
+:root[data-site-theme=charbon] body #admin-app #admin-bottom-nav#admin-bottom-nav#admin-bottom-nav .admin-nav-link[aria-current] { color:#fff!important; }
+:root[data-site-theme=charbon] body #admin-app #admin-bottom-nav#admin-bottom-nav#admin-bottom-nav [data-more] svg { box-shadow:0 0 0 5px var(--bar),0 14px 22px -4px color-mix(in srgb,var(--ch-accent) 70%,transparent); }
+
+:root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app :is(.menu-heading,.orders-heading,.admin-page-heading,#view-promotions,#view-drivers) h2 { font-weight:700; letter-spacing:-.035em; }
+
+/* Shadows: orders, what waits for an answer, and open panels. */
+:root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #view-orders .order-card { border-color:transparent!important; box-shadow:var(--lift)!important; }
+:root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #view-orders .orders-column { overflow:visible; }
+:root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #overview-attention .admin-attention-row[data-column=pending] { box-shadow:var(--lift-accent); }
+:root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #views-container .admin-button.primary:not(:disabled,[data-transition]) { box-shadow:0 10px 20px -10px color-mix(in srgb,var(--ch-accent) 80%,transparent)!important; }
+:root[data-site-theme=charbon] #admin-app .phone-sheet { box-shadow:0 -18px 50px #0000004d; }
+
+/* ==================== Classique ==================== */
+:root:not([data-site-theme=charbon]) #admin-app { --warm:color-mix(in srgb,var(--admin-primary) 11%,var(--admin-surface)); --warm-line:color-mix(in srgb,var(--admin-primary) 24%,transparent); }
+:root:not([data-site-theme=charbon],[data-site-mode=dark]) { --admin-ground:var(--site-admin-background,#faf5ec); --admin-surface:var(--site-admin-surface,#fffdf9); --admin-field-surface:var(--admin-surface); --th-paper:var(--admin-surface); }
+:root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app :is(.admin-topbar,.admin-sidebar) { background:var(--admin-ground)!important; border-color:var(--warm-line); }
+:root:not([data-site-theme=charbon]) body #admin-app #admin-bottom-nav#admin-bottom-nav#admin-bottom-nav { --admin-surface:var(--admin-ground); border-color:var(--warm-line); background:var(--admin-ground); }
+:root:not([data-site-theme=charbon]) body #admin-app #admin-bottom-nav#admin-bottom-nav#admin-bottom-nav .admin-nav-link[aria-current] { color:var(--admin-orange-ink)!important; }
+
+:root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app :is(.menu-heading,.orders-heading,.admin-page-heading,#view-promotions,#view-drivers) h2 { font-weight:600; }
+:root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app :is(.admin-panel h3,.admin-panel-head h3,#team-accounts-title,.settings-hours > legend) { font-weight:600; }
+
+:root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app #view-orders .order-card { border-color:var(--warm-line)!important; box-shadow:none!important; }
+:root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app #items-grid .menu-product-image { border-radius:50%; }
+
+/* Fields are the colour of paper, not grey. */
+:root:not([data-site-theme=charbon],[data-site-mode=dark]) #admin-app#admin-app#admin-app#admin-app .menu-search input { background:var(--admin-surface); }
+
+/* What waits for an answer: tinted here, solid in Charbon. */
+:root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app #overview-attention .admin-attention-row[data-column=pending] { border:1px solid var(--warm-line); background:var(--warm)!important; }
+:root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app #overview-attention .admin-attention-row[data-column=pending] > :is(span,strong,svg) { color:var(--admin-orange-ink)!important; }
+
+@media (max-width:767px) {
+    /* The chosen tab, category or period is a solid block. */
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app :is(#menu-categories-list button,.orders-tabs button)[aria-pressed=true] { border-color:transparent; background:var(--pick)!important; color:var(--on-pick)!important; box-shadow:none; }
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app :is(#menu-categories-list button,.orders-tabs button)[aria-pressed=true] :is(span,small,b) { background:none; color:inherit!important; }
+    :root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app :is(#menu-categories-list button,.orders-tabs button)[aria-pressed=true] { background:var(--warm)!important; color:var(--admin-orange-ink)!important; box-shadow:none; }
+    :root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app .orders-tabs button[aria-pressed=true] :is(span,[id^=count]) { color:inherit; }
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app :is(.menu-heading,.orders-heading,.admin-page-heading,#view-promotions,#view-drivers) h2 { font-size:30px; }
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #view-overview .overview-modes button[aria-pressed=true] { background:var(--pick); color:var(--on-pick); box-shadow:none; }
+    :root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app #view-overview .overview-modes button[aria-pressed=true] { background:var(--warm); color:var(--admin-orange-ink); box-shadow:none; }
+    :root:not([data-site-theme=charbon]) #admin-app#admin-app#admin-app#admin-app :is(#view-overview .overview-modes,#view-orders .orders-tabs) { border:1px solid var(--warm-line); background:none; }
+    /* Larger dish photos */
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #view-menu:not([data-selecting]) #items-grid .menu-product { grid-template-columns:84px minmax(0,1fr) 56px 36px; min-height:104px; padding:10px 0; }
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #view-menu[data-selecting] #items-grid .menu-product { grid-template-columns:28px 84px minmax(0,1fr) 0 0; min-height:104px; padding:10px 0; }
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #items-grid .menu-product-image { width:84px; height:84px; border-radius:18px; }
+}
+@media (max-width:374px) {
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app :is(.menu-heading,.orders-heading,.admin-page-heading,#view-promotions,#view-drivers) h2 { font-size:25px; }
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #view-menu:not([data-selecting]) #items-grid .menu-product { grid-template-columns:72px minmax(0,1fr) 52px 32px; column-gap:10px; }
+    :root[data-site-theme=charbon] #admin-app#admin-app#admin-app#admin-app #items-grid .menu-product-image { width:72px; height:72px; }
+}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {startFixtureServer} from './fixtures/server.mjs';
 import {startAdminFixtureServer} from './fixtures/admin-server.mjs';
+import { editProduct } from './fixtures/phone-admin.mjs';
 
 const store=await startFixtureServer(),admin=await startAdminFixtureServer(),browser=await chromium.launch();
 let checks=0,production=0;const errors=[];
@@ -53,13 +54,14 @@ try{
   check(await page.locator('.settings-section-heading h3').count()===3,`${width}: settings identity, contact and service fields have separate headings`);
   await page.evaluate(()=>switchView('promotions'));
   check(await page.locator('#promotions-list [data-promo-action]').evaluateAll(buttons=>buttons.every(b=>b.getAttribute('aria-label')&&b.querySelector('svg')&&b.querySelector('span').classList.contains('sr-only'))),`${width}: promotion icon actions retain accessible names`);
-  await page.evaluate(()=>switchView('menu'));await page.locator('[data-menu-action=edit]').first().click();
-  for(const name of ['Publication','Aperçu','Informations']){
+  await page.evaluate(()=>switchView('menu'));await editProduct(page);
+  if(width<768)check(await page.locator('#item-editor .menu-editor-tabs').count()===0&&await page.locator('#input-name').isVisible()&&await page.locator('#input-visible').count()===1&&await page.locator('#item-options .option-add').count()===1,`${width}: a dish is one page, with no tab row`);
+  else for(const name of ['Publication','Aperçu','Informations']){
    await page.locator('#item-editor [data-menu-action=editor-tab]').filter({hasText:name}).click();
    check(await page.locator('#item-editor .menu-editor-tabs [aria-pressed=true]').evaluate(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.left>=p.left-1&&r.right<=p.right+1;}),`${width}: active ${name} tab is visible`);
   }
   await page.keyboard.press('Escape');
-  check(await page.locator('.menu-list-surface').evaluate(e=>parseFloat(getComputedStyle(e).borderTopLeftRadius)>0),`${width}: catalogue has a rounded shared surface`);
+  check(await page.locator('.menu-list-surface').evaluate((e,phone)=>{const c=getComputedStyle(e);return phone?c.borderTopWidth==='0px'&&c.boxShadow==='none':parseFloat(c.borderTopLeftRadius)>0;},width<768),`${width}: catalogue is a plain list on phones and a rounded shared surface above`);
   await page.evaluate(()=>switchView('orders'));await page.locator('#list-pending .order-card').first().waitFor();
   check(await page.locator('.orders-tabs button').evaluateAll(buttons=>
    buttons.map(button=>button.dataset.tab).join(',')==='all,pending,confirmed,delivery,history'

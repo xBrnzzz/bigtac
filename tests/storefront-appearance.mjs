@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import { foreground, glovoURL, GLOVO_LISTING, siteTheme, storefrontAppearance, storefrontAppearanceIssue } from '../assets/storefront-appearance.js';
 import { startAdminFixtureServer } from './fixtures/admin-server.mjs';
 import { startFixtureServer } from './fixtures/server.mjs';
+import { openSiteEditor } from './fixtures/phone-admin.mjs';
 
 assert.equal(glovoURL(GLOVO_LISTING), GLOVO_LISTING);
 for (const invalid of ['javascript:alert(1)', 'http://glovoapp.com/x', 'https://glovoapp.com.example.test/x', 'https://glovoapp.com@evil.test/x', 'https://glovoapp.com:1234/x']) {
@@ -72,7 +73,7 @@ try {
     }
     for (const width of [320, 390, 768, 1440]) {
         const page = await visit(admin.url + '/admin.html#settings', width);
-        await page.locator('#edit-storefront').click();
+        await openSiteEditor(page);
         const dialog = page.locator('#storefront-editor');
         const frame = dialog.frameLocator('iframe');
         await frame.locator('[data-glovo-placement="hero"]').waitFor();
@@ -282,7 +283,7 @@ try {
     await studio.locator('#view-orders .order-card').first().waitFor();
     const paper = () => studio.locator('#view-orders .order-card').first().evaluate(el => getComputedStyle(el).backgroundColor);
     const rail = () => studio.locator('.admin-sidebar').evaluate(el => Math.round(el.getBoundingClientRect().width));
-    assert.equal(await paper(), 'rgb(255, 255, 255)');
+    assert.equal(await paper(), 'rgb(255, 253, 249)', 'Classique cards are cream paper');
     const classicRail = await rail();
     await studio.evaluate(() => {__adminFixture.data.settings[0].storefront = {theme:'charbon'}; __adminFixture.emit();});
     assert.equal(await studio.locator('html').getAttribute('data-site-mode'), 'dark');
@@ -292,7 +293,7 @@ try {
     assert.equal(await studio.locator('#view-orders .order-card').first().evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
     await studio.evaluate(() => {__adminFixture.data.settings[0].storefront = {theme:'bigtac'}; __adminFixture.emit();});
     assert.equal(await studio.locator('html').getAttribute('data-site-mode'), 'light');
-    assert.equal(await paper(), 'rgb(255, 255, 255)');
+    assert.equal(await paper(), 'rgb(255, 253, 249)', 'Classique cards are cream paper');
     assert.equal(await rail(), classicRail, 'The classic sidebar returns unchanged');
 
     // The editor's theme choice resets saved colours to the theme's own and previews its default mode.

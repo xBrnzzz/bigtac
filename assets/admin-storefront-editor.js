@@ -30,7 +30,7 @@ export function createStorefrontEditor({session, upload, toast}) {
     const panel = document.createElement('section');
     panel.id = 'settings-appearance';
     panel.className = 'admin-panel storefront-settings-panel';
-    panel.innerHTML = `<div><h3 data-ui-copy="Vitrine en ligne">Vitrine en ligne</h3><p data-ui-copy="Palette, photo, textes et bouton Glovo.">Palette, photo, textes et bouton Glovo.</p></div>
+    panel.innerHTML = `<div><h3 data-ui-copy="Vitrine en ligne">Vitrine en ligne</h3><p data-ui-copy="Couleurs, photo, textes et bouton Glovo.">Couleurs, photo, textes et bouton Glovo.</p></div>
         <button type="button" class="admin-button" id="edit-storefront" disabled data-ui-copy="Personnaliser la vitrine">Personnaliser la vitrine</button>`;
     document.getElementById('settings-service').after(panel);
     const trigger = panel.querySelector('button');

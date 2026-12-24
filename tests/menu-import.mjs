@@ -5,6 +5,7 @@ import { menuImportExample, menuImportPrompt } from '../assets/menu-import-guide
 import { parseMenuImport } from '../assets/menu-import.js';
 import { buildCustomizationSteps, customizationPrice, selectionIssue } from '../assets/customization.js';
 import { startAdminFixtureServer } from './fixtures/admin-server.mjs';
+import { editPromotion, menuAction, editProduct } from './fixtures/phone-admin.mjs';
 
 assert.deepEqual(parseMenuImport('\uFEFF' + JSON.stringify(menuImportExample)).menuItems, menuImportExample.products);
 assert(menuImportPrompt.includes(JSON.stringify(menuImportExample, null, 2)));
@@ -54,8 +55,7 @@ async function open(width, query = '') {
 try {
     for (const width of [320, 390, 768, 1440]) {
         const {page, context} = await open(width);
-        const trigger = page.locator('#view-menu [data-menu-action="import"]');
-        await trigger.click();
+        await menuAction(page, 'import');
         const dialog = page.getByRole('dialog', {name: 'Importer un menu', exact: true});
         await visible(dialog);
         await dialog.getByRole('button', {name: 'Copier le prompt'}).click();
@@ -82,7 +82,7 @@ try {
     }
 
     const {page, context} = await open(390, '?role=manager');
-    await page.locator('#view-menu [data-menu-action="categories"]').click();
+    await menuAction(page, 'categories');
     const categories = page.getByRole('dialog', {name: 'Catégories', exact: true});
     await categories.getByRole('button', {name: 'Importer un menu'}).click();
     const dialog = page.getByRole('dialog', {name: 'Importer un menu', exact: true});
@@ -157,7 +157,7 @@ try {
     await page.keyboard.press('Escape');
     await dialog.waitFor({state: 'hidden'});
     const productRow = page.locator('.menu-product').filter({hasText: 'Tacos poulet importé'});
-    await productRow.getByRole('button', {name: 'Modifier', exact: true}).click();
+    await editProduct(page, productRow);
     await visible(page.locator('#item-editor'));
     assert.equal(await page.locator('#input-name').inputValue(), 'Tacos poulet importé');
     assert(await page.locator('#input-popular').isChecked());
@@ -165,7 +165,7 @@ try {
     await page.keyboard.press('Escape');
     await page.locator('#item-editor').waitFor({state: 'hidden'});
     await page.evaluate(() => switchView('promotions'));
-    await page.locator('.promo-entry').filter({hasText: 'Menu tacos poulet'}).getByRole('button', {name: 'Modifier', exact: true}).click();
+    await editPromotion(page, page.locator('.promo-entry').filter({hasText: 'Menu tacos poulet'}));
     await page.waitForFunction(() => document.getElementById('promo-name').value === 'Menu tacos poulet');
     assert.equal(await page.locator('#promo-price').inputValue(), '60');
     assert.equal(await page.locator('[data-pfield="g.0.options.1.name"]').inputValue(), 'Soda');
