@@ -4,7 +4,7 @@
 import { icon } from './admin-icons.js';
 import { openSheet } from './admin-phone.js';
 import { setUiText, uiMarkup, uiText } from './i18n.js';
-import { copy, duplicateOption, groupIssues, groupTemplate, newId, selectionSummary } from './menu-model.js';
+import { copy, duplicateOption, groupIssues, groupTemplate, newId } from './menu-model.js';
 
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const amount = value => Number(value) > 0 ? ` +${new Intl.NumberFormat('fr-MA', { maximumFractionDigits:2 }).format(Number(value))}` : '';
@@ -12,6 +12,7 @@ const names = rows => rows.map(row => `${row.name || '…'}${amount(row.price)}`
 const isEmpty = row => !String(row.name || '').trim() && !Number(row.price);
 const isSingle = group => group.type !== 'checkbox' || Number(group.max) === 1;
 const extrasGroup = options => ({ title:'Suppléments', type:'checkbox', min:0, max:0, options });
+const plain = text => String(text || '').trim().toLocaleLowerCase('fr');
 const label = text => `aria-label="${e(uiText(text))}" data-ui-aria-label="${e(text)}"`;
 
 // The same choice on fifteen dishes is offered once.
@@ -42,8 +43,9 @@ export function createOptionPages(id, { groups, extras, setExtras, changed, libr
     const linkedIds = () => new Set((shared?.linked() || []).map(row => row.id));
     const own = rows => rows.map((row, index) => ({ row, index })).filter(({ row }) => !linkedIds().has(row.sourceGroupId));
     const optionsOf = () => page.kind === 'extras' ? extras() : groups()[page.index].options;
-    // A sentence on a line: what the guest may do, then what is on offer.
-    const line = (open, name, rule, options, wrong) => `<button type="button" class="option-line" ${open}><span><strong>${name}</strong><small ${wrong ? 'data-wrong' : ''}>${rule}</small>${options ? `<small class="option-line-names">${e(options)}</small>` : ''}</span>${icon('chevron-down')}</button>`;
+    // One line: what kind of choice (the sign), its name, what is on offer, and at the end whether the guest must answer.
+    const line = (open, sign, name, detail, end = '', wrong = false) => `<button type="button" class="option-line" ${open}><i>${icon(sign)}</i><span><strong>${name}</strong>${detail ? `<small dir="auto">${detail}</small>` : ''}</span>${end ? `<em ${wrong ? 'data-wrong' : ''}>${end}</em>` : ''}${icon('chevron-down')}</button>`;
+    const signOf = group => isSingle(group) ? 'one' : 'many';
 
     /* ---------- The lines on the form ---------- */
     function renderList(container = list) {
@@ -53,11 +55,11 @@ export function createOptionPages(id, { groups, extras, setExtras, changed, libr
         list.className = 'option-lines';
         list.innerHTML = own(groups()).map(({ row, index }) => {
             const wrong = groupIssues(row).length;
-            return line(`data-option-open="${index}"`, e(String(row.title || '').trim()) || uiMarkup('Choix sans nom'), wrong ? uiMarkup('À compléter') : e(selectionSummary(row)), names(row.options), wrong);
+            return line(`data-option-open="${index}"`, signOf(row), e(String(row.title || '').trim()) || uiMarkup('Choix sans nom'), e(names(row.options)), wrong ? uiMarkup('À compléter') : Number(row.min) > 0 ? uiMarkup('Obligatoire') : !isSingle(row) && Number(row.max) ? uiMarkup('Jusqu’à {count}', { count:row.max }) : uiMarkup('Facultatif'), wrong);
         }).join('')
-            + (shared?.linked() || []).map(row => line(`data-option-shared="${e(row.id)}"`, e(row.title), uiMarkup('Partagé avec d’autres plats'), names(row.options))).join('')
-            + (added.length ? line('data-option-open="extras"', uiMarkup('Suppléments payants'), uiMarkup('Facultatifs'), names(added.map(({ row }) => row)), groupIssues(extrasGroup(added.map(({ row }) => row))).length) : '')
-            + `<button type="button" class="option-add" data-option-open="add">${icon('plus')}${uiMarkup(groups().length || extras().length ? 'Ajouter' : 'Ajouter un choix ou un supplément')}</button>`;
+            + (shared?.linked() || []).map(row => line(`data-option-shared="${e(row.id)}"`, 'copy', e(row.title), e(names(row.options)), uiMarkup('Partagé'))).join('')
+            + (added.length ? line('data-option-open="extras"', 'plus', uiMarkup('Suppléments payants'), e(names(added.map(({ row }) => row))), uiMarkup(groupIssues(extrasGroup(added.map(({ row }) => row))).length ? 'À compléter' : 'Facultatif'), groupIssues(extrasGroup(added.map(({ row }) => row))).length) : '')
+            + `<button type="button" class="option-add" data-option-open="add">${icon('plus')}${uiMarkup('Ajouter un choix')}</button>`;
         list.onclick = event => {
             const target = event.target.closest('button');
             if (!target) return;
@@ -89,41 +91,44 @@ export function createOptionPages(id, { groups, extras, setExtras, changed, libr
         <small>${uiMarkup('En rupture')}</small></div>`;
     const optionRows = () => {
         const rows = page.kind === 'extras' ? own(extras()) : optionsOf().map((row, index) => ({ row, index }));
-        return `<p class="option-error" role="alert" tabindex="-1" hidden></p><div class="option-head"><span>${uiMarkup('Option')}</span><span>${uiMarkup('Prix en plus')}</span></div><div class="option-rows">${rows.map(({ row, index }) => optionRow(row, index)).join('')}${optionRow(null, '')}</div>`;
+        return `<p class="option-error" role="alert" tabindex="-1" hidden></p><div class="option-head"><span>${uiMarkup('Options')}</span><span>${uiMarkup('Prix en plus')}</span></div><div class="option-rows option-card">${rows.map(({ row, index }) => optionRow(row, index)).join('')}${optionRow(null, '')}</div>`;
     };
+    const card = (html, kind = '') => `<div class="option-card ${kind}">${html}</div>`;
     function renderExtras() {
         setTitle('Suppléments payants');
-        body.innerHTML = `<p class="option-note">${uiMarkup('Facultatifs : le client en prend autant qu’il veut.')}</p>${optionRows()}${own(extras()).length ? `<button type="button" class="option-remove" data-option-action="remove">${uiMarkup('Retirer tous les suppléments')}</button>` : ''}`;
+        body.innerHTML = `<p class="option-note">${uiMarkup('Facultatifs : le client en prend autant qu’il veut.')}</p>${optionRows()}${own(extras()).length ? card(`<button type="button" class="option-remove" data-option-action="remove">${icon('trash')}${uiMarkup('Retirer tous les suppléments')}</button>`, 'option-ends') : ''}`;
     }
     const stepper = (key, text, value, less, more) => `<div class="option-step"><span>${uiMarkup(text)}</span><div><button type="button" data-option-action="${key}-less" ${less ? '' : 'disabled'} ${label('Diminuer')}>−</button><output aria-live="polite">${value || uiMarkup('Sans limite')}</output><button type="button" data-option-action="${key}-more" ${more ? '' : 'disabled'} ${label('Augmenter')}>+</button></div></div>`;
     const ceiling = group => Math.max(2, group.options.filter(row => !isEmpty(row)).length);
     function rulesHTML(group) {
         const single = isSingle(group), min = Number(group.min) || 0, max = Number(group.max) || 0;
-        return `<fieldset class="option-rules"><legend>${uiMarkup('Combien le client peut-il en choisir ?')}</legend>
+        return `<fieldset class="option-rules"><legend>${uiMarkup('Combien le client peut-il en choisir ?')}</legend><div class="option-card">
             <div class="option-pick">${[['one', 'Un seul', single], ['many', 'Plusieurs', !single]].map(([key, text, on]) => `<button type="button" data-option-action="${key}" aria-pressed="${on}">${uiMarkup(text)}</button>`).join('')}</div>
             ${single ? '' : stepper('max', 'Au maximum', max, max !== 2, max > 0)}
             <label class="option-switch"><span>${uiMarkup('Obligatoire')}<small>${uiMarkup('Le client doit choisir pour commander.')}</small></span><input type="checkbox" role="switch" data-rule-required ${min > 0 ? 'checked' : ''}></label>
-            ${!single && min > 0 ? stepper('min', 'Au minimum', min, min > 1, min < (max || ceiling(group))) : ''}</fieldset>`;
+            ${!single && min > 0 ? stepper('min', 'Au minimum', min, min > 1, min < (max || ceiling(group))) : ''}</div></fieldset>`;
     }
     function renderChoice() {
         const group = groups()[page.index], before = own(groups()).findLast(row => row.index < page.index);
         setTitle(page.fresh ? 'Nouveau choix' : group.title || 'Choix sans nom', !page.fresh && !!group.title);
-        body.innerHTML = `<label class="option-name">${uiMarkup('Nom vu par le client')}<input type="text" maxlength="120" autocomplete="off" data-choice-title value="${e(group.title)}" placeholder="${e(uiText('Ex. Taille, sauce, cuisson'))}" data-ui-placeholder="Ex. Taille, sauce, cuisson"></label>
+        body.innerHTML = `<label class="option-name"><span>${uiMarkup('Nom vu par le client')}</span><div class="option-card"><input type="text" maxlength="120" autocomplete="off" data-choice-title value="${e(group.title)}" placeholder="${e(uiText('Ex. Taille, sauce, cuisson'))}" data-ui-placeholder="Ex. Taille, sauce, cuisson"></div></label>
             <div data-rules>${rulesHTML(group)}</div>${optionRows()}
-            <div class="option-ends">${before ? `<button type="button" data-option-action="earlier">${uiMarkup('Demander avant « {name} »', { name:before.row.title })}</button>` : ''}<button type="button" class="option-remove" data-option-action="remove">${uiMarkup('Retirer ce choix')}</button></div>`;
+            ${card(`${before ? `<button type="button" data-option-action="earlier">${icon('up')}${uiMarkup('Demander avant « {name} »', { name:before.row.title })}</button>` : ''}<button type="button" class="option-remove" data-option-action="remove">${icon('trash')}${uiMarkup('Retirer ce choix')}</button>`, 'option-ends')}`;
     }
     function renderAdd() {
-        setTitle('Ajouter');
-        const ready = [['sizes', 'Taille', 'Un choix obligatoire : M, L, XL'], ['sauces', 'Sauces', 'Le client en choisit plusieurs'], ['meats', 'Viande', 'Un choix obligatoire'], ...(own(extras()).length ? [] : [['extras', 'Suppléments payants', 'Facultatifs : le client en prend autant qu’il veut.']]), ['blank', 'Autre choix', 'Vous décidez du nom et des options']];
-        const lines = rows => `<div class="option-lines">${rows.join('')}</div>`;
-        const draw = used => {
-            // Only what this dish does not have yet. Supplements come as one list, so they are offered while it has none.
-            const mine = new Set(usedChoices([{ mandatoryChoices:groups(), supplements:extras() }]).map(({ kind, group }) => JSON.stringify([kind, group.title, names(group.options)])));
-            choices = used.filter(({ kind, group }) => !(kind === 'extras' && own(extras()).length) && !mine.has(JSON.stringify([kind, group.title, names(group.options)])));
-            const available = shared?.available() || [];
-            body.innerHTML = lines(ready.map(([key, name, text]) => line(`data-ready="${key}"`, uiMarkup(name), uiMarkup(text))))
-                + (available.length ? `<h3>${uiMarkup('Groupes partagés')}</h3><p class="option-note">${uiMarkup('Un changement s’applique à tous les plats liés.')}</p>${lines(available.map(row => line(`data-attach="${e(row.id)}"`, e(row.title), uiMarkup('Partagé avec d’autres plats'), names(row.options))))}` : '')
-                + (choices.length ? `<h3>${uiMarkup('Copier depuis vos plats')}</h3>${lines(choices.map(({ kind, group, count }, index) => line(`data-used="${index}"`, kind === 'extras' ? uiMarkup('Suppléments payants') : e(group.title), `${kind === 'extras' ? uiMarkup('Facultatifs') : e(selectionSummary(group))} · ${count === 1 ? uiMarkup('1 plat') : uiMarkup('{count} plats', { count })}`, names(group.options))))}` : '');
+        setTitle('Ajouter un choix');
+        const has = new Set(own(groups()).map(({ row }) => plain(row.title))), noExtras = !own(extras()).length;
+        // What the dish already has is not offered a second time.
+        const ready = [['sizes', 'ruler', 'Taille'], ['sauces', 'drop', 'Sauces'], ['meats', 'flame', 'Viande'], ['extras', 'plus', 'Suppléments payants'], ['blank', 'edit', 'Autre choix']]
+            .filter(([key, , name]) => key === 'extras' ? noExtras : !has.has(plain(name)) && !has.has(plain(uiText(name))));
+        const cardOf = rows => `<div class="option-lines option-card">${rows.join('')}</div>`;
+        const draw = (used, all = false) => {
+            choices = used.filter(({ kind, group }) => kind === 'extras' ? noExtras : !has.has(plain(group.title)));
+            const available = shared?.available() || [], shown = all ? choices.length : 4;
+            body.innerHTML = `<h3>${uiMarkup('Nouveau')}</h3><div class="option-tiles">${ready.map(([key, sign, name]) => `<button type="button" data-ready="${key}">${icon(sign)}<span>${uiMarkup(name)}</span></button>`).join('')}</div>`
+                + (choices.length ? `<h3>${uiMarkup('Copier depuis un autre plat')}</h3>${cardOf(choices.slice(0, shown).map(({ kind, group, count }, index) => line(`data-used="${index}"`, kind === 'extras' ? 'plus' : signOf(group), kind === 'extras' ? uiMarkup('Suppléments payants') : e(group.title), e(names(group.options)), count === 1 ? uiMarkup('1 plat') : uiMarkup('{count} plats', { count }))).concat(choices.length > shown ? `<button type="button" class="option-more" data-option-action="more">${uiMarkup('Tout voir ({count})', { count:choices.length })}</button>` : ''))}` : '')
+                + (available.length ? `<h3>${uiMarkup('Groupes partagés')}</h3>${cardOf(available.map(row => line(`data-attach="${e(row.id)}"`, 'copy', e(row.title), e(names(row.options)))))}<p class="option-note">${uiMarkup('Un changement s’applique à tous les plats liés.')}</p>` : '');
+            page.more = () => { const from = body.querySelectorAll('[data-used]').length; draw(used, true); body.querySelectorAll('[data-used]')[from]?.focus({ preventScroll:true }); };
         };
         draw([]);
         const asked = page;
@@ -132,8 +137,8 @@ export function createOptionPages(id, { groups, extras, setExtras, changed, libr
     function renderShared() {
         const rows = shared.linked(), index = rows.findIndex(row => row.id === page.id), row = rows[index];
         setTitle(row.title, true);
-        body.innerHTML = `<p class="option-note">${uiMarkup('Ce choix est partagé avec d’autres plats. Pour le changer ici seulement, faites-en une copie.')}</p><p class="option-shared-names">${e(names(row.options))}</p>
-            <div class="option-ends"><button type="button" data-shared-action="detach-group">${uiMarkup('Copie indépendante')}</button>${index ? `<button type="button" data-shared-action="linked-up">${uiMarkup('Monter')}</button>` : ''}<button type="button" class="option-remove" data-shared-action="unlink-group">${uiMarkup('Retirer ce choix')}</button></div>`;
+        body.innerHTML = `<p class="option-note">${uiMarkup('Ce choix est partagé avec d’autres plats. Pour le changer ici seulement, faites-en une copie.')}</p><p class="option-shared-names option-card">${e(names(row.options))}</p>
+            <div class="option-ends option-card"><button type="button" data-shared-action="detach-group">${icon('copy')}${uiMarkup('Copie indépendante')}</button>${index ? `<button type="button" data-shared-action="linked-up">${icon('up')}${uiMarkup('Monter')}</button>` : ''}<button type="button" class="option-remove" data-shared-action="unlink-group">${icon('trash')}${uiMarkup('Retirer ce choix')}</button></div>`;
     }
 
     /* ---------- Leaving a page ---------- */
@@ -245,6 +250,7 @@ export function createOptionPages(id, { groups, extras, setExtras, changed, libr
         if (target.dataset.sharedAction) { shared.act(target.dataset.sharedAction, page.id); return leave(); }
         const action = target.dataset.optionAction;
         if (action === 'back') return leave();
+        if (action === 'more') return page.more();
         if (action === 'done') return showIssues() ? undefined : leave();
         if (action === 'row-menu') return rowMenu(Number(target.closest('.option-row').dataset.row));
         if (action === 'remove') {

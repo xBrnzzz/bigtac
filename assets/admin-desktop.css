@@ -255,8 +255,9 @@
     #admin-app#admin-app#admin-app #view-settings > * { grid-column:2; margin:0; }
     #admin-app#admin-app#admin-app #view-settings > .admin-page-heading { grid-column:1/-1; margin-bottom:8px; }
     #admin-app#admin-app#admin-app #view-settings .settings-jump { display:none; }
+    #promo-form .promo-schedule { align-content:start; }
     #admin-app #phone-settings { display:block; position:sticky; top:0; grid-column:1!important; grid-row:2/span 12; }
-    #admin-app #phone-settings [data-open-section][data-open-section], #admin-app #phone-settings > p, #admin-app #phone-settings .phone-row :is(small,svg) { display:none; }
+    #admin-app #phone-settings [data-open-section][data-open-section], #admin-app #phone-settings > :is(p,h3,.phone-group), #admin-app #phone-settings .phone-row :is(small,svg) { display:none; }
     #admin-app#admin-app#admin-app #phone-settings .desk-row { display:flex; align-items:center; width:100%; min-height:44px; margin:0; padding:6px 14px; border:0; border-radius:10px; background:none; color:var(--admin-text); text-align:start; cursor:pointer; }
     #admin-app#admin-app#admin-app #phone-settings .phone-row:hover { background:var(--desk-tint); }
     #admin-app #phone-settings .phone-row strong { font-size:15px; font-weight:500; }

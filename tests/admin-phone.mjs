@@ -135,7 +135,7 @@ async function options(width) {
     // Opening and saving a dish without touching its choices changes nothing in them.
     const before = await saved('tacos');
     await editProduct(page, page.locator('[data-product=tacos]'));
-    check(await lines().count() === 2 && (await lines().first().innerText()).includes('Jusqu’à 2 choix'), `${width}: choices and supplements are two lines`);
+    check(await lines().count() === 2 && (await lines().first().innerText()).includes('Jusqu’à 2'), `${width}: choices and supplements are two lines`);
     await lines().first().click(); await finishOptions(page); await lines().last().click(); await finishOptions(page);
     await page.locator('#input-name').fill('Tacos maison');
     await save();
@@ -145,7 +145,7 @@ async function options(width) {
 
     // An old dish: its choice reads as optional, and sauces and supplements are copied from the other dish.
     await editProduct(page, page.locator('[data-product=burger]'));
-    check((await lines().first().innerText()).includes('Un choix facultatif'), `${width}: an old choice is readable`);
+    check((await lines().first().innerText()).includes('Facultatif'), `${width}: an old choice is readable`);
     await page.locator('#item-options .option-add').click();
     check((await dialog.locator('[data-used]').allInnerTexts()).join().includes('Sauces (2 Max)'), `${width}: choices of other dishes are offered`);
     await dialog.locator('[data-used]').filter({ hasText: 'Sauces (2 Max)' }).click();
@@ -232,7 +232,15 @@ async function layouts(width) {
                 check(result.clear, `${label}: one page title, larger than every other title`);
             }
         }
-        if (!isPhone(page)) {
+        if (isPhone(page)) {
+            const [red] = await page.locator('#admin-bottom-nav').evaluate(el => getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number));
+            check(look === 'theme=charbon' ? red < 40 : red > 235, `${width}/${look}: the bottom bar is light by day and dark by night`);
+            // One level of groups: a field inside a group has no frame of its own.
+            await show(page, 'menu');
+            await editProduct(page, page.locator('[data-product=tacos]'));
+            const frames = await page.locator('#item-form .editor-basics').evaluate(el => [...el.querySelectorAll('input:not([type=file]),select,textarea')].map(node => getComputedStyle(node)).filter(style => parseFloat(style.borderTopWidth) || style.boxShadow !== 'none').length);
+            check(!frames && await page.locator('#item-form .editor-basics').evaluate(el => parseFloat(getComputedStyle(el).borderTopWidth) === 1), `${width}/${look}: fields are rows of one group`);
+        } else {
             await show(page, 'settings');
             check(await page.locator('[data-jump-section]').first().isVisible() && await page.locator('#restaurant-restaurantName').isVisible(), `${width}/${look}: Settings keeps its list beside the form`);
             check(!await page.locator('.phone-options:visible').count(), `${width}/${look}: nothing hides behind "···" on a computer`);

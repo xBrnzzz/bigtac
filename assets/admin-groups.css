@@ -1,0 +1,280 @@
+/* Forms and settings on phones, all drawn the same way.
+   Three levels, never more:
+   1. the page title;
+   2. a small grey label above each group;
+   3. white groups on the tinted page. Inside, one row for one thing, split by a hairline.
+   Nothing inside a group has a frame of its own: a field is a row, and the whole row lights up when it is being written.
+   Row: name 16/600, detail 14 grey. A sign in a tinted square says what kind of row it is; an arrow says that it opens a page.
+   Used by the dish, the offer, their choices (admin-options.js) and Settings. The themes change colours only (admin-character.css). */
+@media (max-width:767px) {
+    #admin-app, :is(#item-editor,#promo-editor,.option-page):not(#_) {
+        --phone-line:color-mix(in srgb,var(--admin-text) 11%,transparent); --phone-tint:color-mix(in srgb,var(--admin-text) 6%,transparent);
+        --group-edge:color-mix(in srgb,var(--admin-text) 9%,transparent); --group-sign:var(--phone-tint); --group-sign-ink:var(--admin-text);
+    }
+    :root[data-site-mode=dark] :is(#admin-app,#item-editor,#promo-editor,.option-page):not(#_) { --phone-tint:color-mix(in srgb,var(--admin-text) 10%,transparent); }
+
+    /* ---------- The page and its title ---------- */
+    :is(#item-editor,#item-editor > header,#promo-editor > div:last-child,#promo-editor > div:last-child > div:first-child):not(#_#_#_#_) { background:var(--admin-ground)!important; }
+    #item-editor:not(#_#_#_)::backdrop, .option-page:not(#_#_#_)::backdrop { background:var(--admin-ground); }
+    :is(#item-editor > header,#promo-editor > div:last-child > div:first-child):not(#_#_#_) { padding:14px 12px 6px 20px; }
+    :is(#item-editor,#promo-editor):not(#_#_#_) .menu-editor-tabs { display:none; }
+    :is(#item-editor .menu-dialog-body,#promo-editor .overflow-y-auto):not(#_#_#_) { padding:8px 16px 32px; background:none; }
+    .option-page:not(#_#_#_) { position:fixed; inset:0; width:100%; max-width:100%; height:100dvh; max-height:100dvh; margin:0; padding:0; border:0; background:var(--admin-ground); color:var(--admin-text); font-family:var(--font); overflow:hidden; }
+    .option-page:not(#_#_#_)[open] { display:flex; flex-direction:column; }
+    .option-page:not(#_#_#_) > header { display:flex; align-items:center; gap:4px; flex:none; padding:max(14px,env(safe-area-inset-top)) 20px 6px 8px; }
+    [dir=rtl] .option-page:not(#_#_#_) > header { padding-inline:8px 20px; }
+    .option-page:not(#_#_#_) > header h2 { min-width:0; margin:0; overflow:hidden; font-size:22px; font-weight:700; line-height:1.3; letter-spacing:-.02em; text-overflow:ellipsis; white-space:nowrap; }
+    .option-page:not(#_#_#_) .phone-back { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; color:inherit; }
+    .option-page:not(#_#_#_) .phone-back svg { width:22px; height:22px; transform:scaleX(-1); }
+    [dir=rtl] .option-page:not(#_#_#_) .phone-back svg { transform:none; }
+    .option-page-body:not(#_#_#_) { flex:1; min-height:0; padding:8px 16px 32px; overflow-y:auto; overscroll-behavior:contain; }
+
+    /* ---------- The label above a group ---------- */
+    .option-page:not(#_#_#_) :is(.option-page-body > h3,legend,.option-name > span,.option-head > span), :is(#item-form,#promo-form):not(#_#_#_) > section > :is(h3,h4),
+    #admin-app#admin-app#admin-app #view-settings :is(#settings-service > h3,.phone-settings > h3,.settings-modes legend) {
+        display:block; float:none; width:auto; margin:0; padding:0 4px 8px; color:var(--admin-muted); font-size:14px; font-weight:600; line-height:1.4; letter-spacing:0;
+    }
+    .option-page-body:not(#_#_#_) > h3:not(:first-child) { margin-top:28px; }
+    :is(#item-form,#promo-form):not(#_#_#_) > [data-editor-panel=basic] > h3, #promo-form:not(#_#_#_) > [data-promo-panel=basic] > h4 { display:none; }
+
+    /* ---------- The group ---------- */
+    :is(.option-lines,.option-card,.form-card,.editor-basics):not(#_#_#_), #admin-app#admin-app#admin-app #view-settings :is(.phone-group,.settings-fields,.settings-hours-days) {
+        display:block; min-width:0; margin:0; padding:0; border:1px solid var(--group-edge); border-radius:18px; background:var(--admin-surface); box-shadow:none; overflow:hidden;
+    }
+    .admin-body #promo-form.promo-form#promo-form, #promo-form:not(#_#_#_) { display:block; }
+    #promo-form:not(#_#_#_) > section[hidden] { display:none!important; }
+    :is(#item-form,#promo-form):not(#_#_#_) > section { display:block; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+    :is(#item-form,#promo-form):not(#_#_#_#_) > * + :not([data-promo-panel=basic]) { margin-top:28px; }
+
+    /* ---------- What is being sold: its photo and name first, as in the list, then one row for each fact ---------- */
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-basics { display:grid; grid-template-columns:88px minmax(0,1fr); }
+    :is(#item-form,#promo-form):not(#_#_#_) :is(.editor-details,.menu-field-pair,.promo-identity-fields) { display:contents; }
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-media { grid-area:1 / 1; align-self:center; width:auto; margin:0; padding:14px 0 14px 14px; border:0; background:none; box-shadow:none; }
+    [dir=rtl] :is(#item-form,#promo-form):not(#_#_#_) .editor-media { padding:14px 14px 14px 0; }
+    :is(#item-form,#promo-form):not(#_#_#_) :is(.menu-image-editor,.promo-image-editor) { position:relative; display:block; padding:0; border:0; background:none; box-shadow:none; }
+    :is(#item-form,#promo-form):not(#_#_#_) :is(.editor-media h4,.catalog-photo-caption,.editor-photo-filename,.editor-photo-help,.editor-photo-button,.menu-image-editor > button,.editor-image-placeholder > span) { display:none; }
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-photo-control { position:absolute; inset:0; margin:0; pointer-events:none; }
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-image-frame { position:relative; display:grid; place-items:center; width:74px; height:74px; min-height:0; margin:0; border:0; border-radius:16px; background:var(--phone-tint); overflow:visible; cursor:pointer; }
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-image-frame img { position:absolute; inset:0; width:100%; height:100%; border-radius:inherit; object-fit:cover; }
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-image-frame #promo-image-preview { position:absolute; inset:0; border-radius:inherit; }
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-image-placeholder svg { width:26px; height:26px; color:var(--admin-muted); }
+    :is(#item-form,#promo-form):not(#_#_#_) :is(.menu-image-editor,.promo-image-editor):has(:focus-visible) .editor-image-frame { outline:2px solid var(--admin-primary); outline-offset:3px; }
+    :is(#item-form,#promo-form):not(#_#_#_) .photo-badge { position:absolute; z-index:1; inset-block-end:-5px; inset-inline-end:-5px; display:grid; place-items:center; width:30px; height:30px; border:2px solid var(--admin-surface); border-radius:50%; background:var(--admin-primary); color:var(--admin-on-primary,#fff); }
+    .photo-badge:not(#_#_#_) svg { width:15px; height:15px; }
+    #item-form:not(#_#_#_) #menu-upload-progress:not(:empty) { position:absolute; inset-inline:0; bottom:-18px; margin:0; font-size:13px; }
+
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-basics :is(.menu-field,.editor-details > div:has(> textarea),.promo-identity-fields > div) { grid-column:1 / -1; display:flex; flex-direction:row; align-items:center; gap:16px; min-width:0; min-height:56px; margin:0; padding:0 16px; border-top:1px solid var(--phone-line); color:var(--admin-text); font-size:16px; font-weight:500; }
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-basics :is(label,.menu-field > span) { margin:0; color:var(--admin-text); font-size:16px; font-weight:500; letter-spacing:0; text-transform:none; }
+    :is(#item-form,#promo-form):not(#_#_#_#_) .editor-basics :is(input:not([type=file]),select,textarea) { width:auto; min-width:0; min-height:0; margin:0; padding:0; border:0!important; border-radius:0; outline:0!important; background:none!important; box-shadow:none!important; color:var(--admin-text); font:600 16px/1.4 var(--font); }
+    :is(#item-form,#promo-form):not(#_#_#_#_) .editor-basics ::placeholder { color:var(--admin-muted); font-weight:400; opacity:1; }
+    /* The name, beside the photo */
+    :is(#item-form [for=input-name],#promo-form .promo-identity-fields > div:first-child):not(#_#_#_#_) { grid-area:1 / 2!important; align-self:stretch; display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:2px; padding-inline:18px 16px; border:0; }
+    :is(#item-form [for=input-name] > span,#promo-form [for=promo-name]):not(#_#_#_#_) { color:var(--admin-muted); font-size:14px; font-weight:400; }
+    :is(#input-name,#promo-name):not(#_#_#_#_#_) { height:36px; font-size:20px!important; font-weight:700; letter-spacing:-.01em; text-overflow:ellipsis; }
+    :is(#item-form,#promo-form,.option-page,#view-settings):not(#_#_#_) input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+    /* Price, category: the fact at the start, its value at the end */
+    :is(#item-form,#promo-form):not(#_#_#_) :is([for=input-price],[for=input-price] + p,.promo-identity-fields > div:has(#promo-price),.promo-identity-fields > div:has(#promo-price) + p) { order:1; }
+    #item-form:not(#_#_#_) :is([for=input-category],[for=input-category] + p) { order:2; }
+    :is(#item-form,#promo-form):not(#_#_#_) :is([for=input-desc],.editor-details > div:has(> textarea)) { order:3; }
+    :is(#item-form,#promo-form):not(#_#_#_) .editor-basics .editor-field-error { grid-column:1 / -1; margin:0; padding:0 16px 14px; font-size:14px; line-height:1.4; }
+    :is(#item-form,#promo-form):not(#_#_#_) :is(.menu-field > span,.promo-identity-fields > div > label) { flex:none; }
+    :is(#input-price,#promo-price,#input-category):not(#_#_#_#_#_) { flex:1; height:56px; text-align:end; }
+    #input-category:not(#_#_#_#_#_) { -webkit-appearance:none; appearance:none; padding-inline-end:26px; text-align-last:end; text-overflow:ellipsis; }
+    #item-form:not(#_#_#_) [for=input-category] { position:relative; }
+    #item-form:not(#_#_#_) [for=input-category]::after { content:""; position:absolute; inset-inline-end:19px; top:calc(50% - 7px); width:8px; height:8px; border:solid var(--admin-muted); border-width:0 2px 2px 0; transform:rotate(45deg); pointer-events:none; }
+    /* Description: needs the whole width */
+    :is(#item-form,#promo-form):not(#_#_#_) :is([for=input-desc],.editor-details > div:has(> textarea)) { display:block!important; padding-block:14px 10px!important; }
+    :is(#item-form,#promo-form):not(#_#_#_#_) .editor-basics textarea { display:block; width:100%; min-height:48px; margin-top:2px; font-weight:400!important; resize:none; field-sizing:content; }
+
+    /* ---------- Writing in a row lights the row ---------- */
+    :is(.editor-basics .menu-field,.editor-details > div,.promo-identity-fields > div,.promo-schedule label,.settings-time,.option-row,.option-name > div,.settings-field):not(#_#_#_#_):has(:is(input:not([type=checkbox],[type=file]),select,textarea):focus-visible) { background:color-mix(in srgb,var(--admin-primary) 7%,transparent); box-shadow:inset 0 0 0 2px var(--admin-primary)!important; border-radius:12px; }
+
+    /* ---------- Switches ---------- */
+    :is(#item-form .menu-check,.option-switch,.option-step):not(#_#_#_) { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:60px; margin:0; padding:10px 16px; border:0; border-radius:0; background:none; box-shadow:none!important; color:var(--admin-text); font-size:16px; font-weight:600; line-height:1.35; }
+    #item-form:not(#_#_#_) .menu-check { flex-direction:row-reverse; }
+    :is(#item-form .menu-check + .menu-check,.option-card > * + :is(.option-switch,.option-step)):not(#_#_#_) { border-top:1px solid var(--phone-line); }
+    :is(#item-form .menu-check,.option-switch):not(#_#_#_) small { display:block; margin-top:2px; color:var(--admin-muted); font-size:14px; font-weight:400; line-height:1.4; }
+    :is(#item-form .menu-check input,#promo-form .editor-publication input,.option-switch input):not(#_#_#_) {
+        -webkit-appearance:none; appearance:none; position:relative; flex:none; width:52px; min-width:52px; height:30px; min-height:0; margin:0; border:0!important; border-radius:999px;
+        background:color-mix(in srgb,var(--admin-text) 40%,var(--admin-surface)); cursor:pointer;
+    }
+    :is(#item-form .menu-check input,#promo-form .editor-publication input,.option-switch input):not(#_#_#_)::before { content:""; position:absolute; top:3px; inset-inline-start:3px; width:24px; height:24px; border-radius:50%; background:#fff; }
+    :is(#item-form .menu-check input,#promo-form .editor-publication input,.option-switch input):not(#_#_#_):checked { background:#1f7a53; }
+    :is(#item-form .menu-check input,#promo-form .editor-publication input,.option-switch input):not(#_#_#_):checked::before { inset-inline-start:25px; }
+
+    /* ---------- When the offer is shown: the same group, from rows that are not in a box of their own ---------- */
+    #promo-form:not(#_#_#_) .promo-schedule:not([hidden]) { display:flex; flex-direction:column; gap:0; }
+    #promo-form:not(#_#_#_) .promo-schedule > h4 + p { display:none; }
+    #promo-form:not(#_#_#_) .promo-schedule > p { order:1; margin:10px 4px 0; color:var(--admin-muted); font-size:14px; }
+    #promo-form:not(#_#_#_) .promo-schedule > label { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:58px; margin:0; padding:0 16px; border:1px solid var(--group-edge); border-block-width:0 1px; border-block-end-color:var(--phone-line); border-radius:0; background:var(--admin-surface); box-shadow:none; color:var(--admin-text); font-size:16px; font-weight:500; }
+    #promo-form:not(#_#_#_) .promo-schedule > .editor-publication { flex-direction:row-reverse; border-top:1px solid var(--group-edge); border-radius:18px 18px 0 0; font-weight:600; }
+    #promo-form:not(#_#_#_) .promo-schedule > label:last-of-type { border-block-end-color:var(--group-edge); border-radius:0 0 18px 18px; }
+    #promo-form:not(#_#_#_#_) .promo-schedule input[type=datetime-local] { width:auto; min-width:0; min-height:0; height:56px; margin:0; padding:0; border:0!important; outline:0!important; background:none!important; box-shadow:none; color:var(--admin-text); font:500 16px/1.4 var(--font); text-align:end; }
+
+    #promo-form:not(#_#_#_) .promo-schedule > label { position:relative; }
+    #promo-form:not(#_#_#_) ::-webkit-date-and-time-value { text-align:end; }
+    /* An empty date shows nothing on some phones, so the row says what can be done. */
+    #promo-form:not(#_#_#_#_) input[data-empty]:not(:focus) { opacity:0; }
+    #promo-form:not(#_#_#_) input[data-empty]:not(:focus) + .date-empty { display:block; position:absolute; inset-inline-end:16px; color:var(--admin-orange-ink); font-size:16px; font-weight:600; pointer-events:none; }
+
+    /* ---------- One line for one choice ---------- */
+    .option-lines:not(#_#_#_) > button { display:flex; align-items:center; gap:12px; width:100%; min-height:68px; margin:0; padding:10px 14px; border:0; border-radius:0; background:none; box-shadow:none; color:var(--admin-text); font-family:inherit; text-align:start; cursor:pointer; }
+    .option-lines:not(#_#_#_) > button + button { border-top:1px solid var(--phone-line); }
+    :is(.option-line > i,.option-add > svg):not(#_#_#_), #admin-app#admin-app#admin-app .phone-group .phone-row > i { display:grid; place-items:center; flex:none; width:38px; height:38px; border-radius:11px; background:var(--group-sign); color:var(--group-sign-ink); }
+    .option-line:not(#_#_#_) > i svg, #admin-app#admin-app#admin-app .phone-group .phone-row > i svg { width:20px; height:20px; }
+    .option-line:not(#_#_#_) > span { flex:1; min-width:0; }
+    .option-line:not(#_#_#_) :is(strong,small) { display:block; overflow:hidden; text-overflow:ellipsis; }
+    .option-line:not(#_#_#_) strong { font-size:16px; font-weight:600; line-height:1.35; }
+    .option-line:not(#_#_#_) small { color:var(--admin-muted); font-size:14px; line-height:1.4; white-space:nowrap; }
+    [dir=rtl] .option-line:not(#_#_#_) small { text-align:right; }
+    .option-line:not(#_#_#_) > em { flex:none; color:var(--admin-muted); font-size:14px; font-style:normal; font-weight:400; }
+    .option-line:not(#_#_#_) > em[data-wrong] { color:var(--admin-negative); font-weight:600; }
+    .option-line:not(#_#_#_) > svg, #admin-app#admin-app#admin-app .phone-group .phone-row > svg { flex:none; width:18px; height:18px; margin-inline-start:-4px; color:var(--admin-muted); transform:rotate(-90deg); }
+    [dir=rtl] .option-line:not(#_#_#_) > svg, [dir=rtl] #admin-app#admin-app#admin-app .phone-group .phone-row > svg { transform:rotate(90deg); }
+    .option-lines:not(#_#_#_) > .option-add { min-height:60px; color:var(--admin-orange-ink); font-size:16px; font-weight:600; }
+    .option-add:not(#_#_#_) > svg { box-sizing:border-box; padding:9px; background:none; color:inherit; }
+    .option-lines:not(#_#_#_) > .option-more { justify-content:center; min-height:52px; color:var(--admin-orange-ink); font-size:15px; font-weight:600; }
+
+    /* ---------- Adding a choice: the kinds are tiles, what other dishes already have is a list ---------- */
+    .option-tiles:not(#_#_#_) { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .option-tiles:not(#_#_#_) button { display:flex; align-items:center; gap:12px; min-width:0; min-height:64px; padding:10px 14px; border:1px solid var(--group-edge); border-radius:16px; background:var(--admin-surface); color:var(--admin-text); font:600 16px/1.25 var(--font); text-align:start; }
+    .option-tiles:not(#_#_#_) button:last-child:nth-child(odd) { grid-column:1 / -1; }
+    .option-tiles:not(#_#_#_) svg { flex:none; width:24px; height:24px; color:var(--admin-orange-ink); }
+    .option-tiles:not(#_#_#_) span { min-width:0; overflow-wrap:anywhere; }
+
+    /* ---------- The page of one choice ---------- */
+    .option-note:not(#_#_#_) { margin:0; padding:0 4px; color:var(--admin-muted); font-size:15px; line-height:1.5; }
+    .option-page:not(#_#_#_) .option-card + .option-note { margin-top:10px; font-size:14px; }
+    .option-note:not(#_#_#_) + .option-shared-names { margin-top:14px; }
+    .option-shared-names:not(#_#_#_) { padding:16px; font-size:16px; line-height:1.6; }
+    .option-page:not(#_#_#_) :is(input[type=text],input[type=number]) { display:block; width:100%; min-width:0; height:54px; margin:0; padding:0; border:0; outline:0!important; border-radius:0; background:none; box-shadow:none; color:var(--admin-text); font:500 16px/1.4 var(--font); }
+    .option-page:not(#_#_#_) input::placeholder { color:var(--admin-muted); font-weight:400; opacity:1; }
+    .option-page:not(#_#_#_) :is(button,input[type=checkbox]):focus-visible, .option-lines:not(#_#_#_) > button:focus-visible { outline:2px solid var(--admin-primary); outline-offset:-2px; border-radius:16px; }
+    .option-name:not(#_#_#_) { display:block; }
+    .option-name:not(#_#_#_) > div { padding:0 16px; }
+    .option-name:not(#_#_#_#_) input { font-size:18px; font-weight:600; }
+    .option-rules:not(#_#_#_) { min-width:0; margin:28px 0 0; padding:0; border:0; }
+    .option-pick:not(#_#_#_) { display:flex; gap:4px; margin:12px; padding:4px; border-radius:13px; background:var(--phone-tint); }
+    .option-pick:not(#_#_#_) button { flex:1; min-height:44px; border:0; border-radius:10px; background:none; color:var(--admin-muted); font:600 16px/1.3 var(--font); }
+    .option-pick:not(#_#_#_) button[aria-pressed=true] { background:var(--admin-surface); color:var(--admin-text); box-shadow:0 1px 3px #0003; }
+    :root[data-site-mode=dark] .option-pick:not(#_#_#_) button[aria-pressed=true] { background:color-mix(in srgb,var(--admin-text) 20%,var(--admin-surface)); }
+    .option-step:not(#_#_#_) > div { display:flex; align-items:center; gap:4px; }
+    .option-step:not(#_#_#_) button { width:44px; height:44px; border:0; border-radius:50%; background:var(--phone-tint); color:var(--admin-text); font:500 22px/1 var(--font); }
+    .option-step:not(#_#_#_) button:disabled { opacity:.35; }
+    .option-step:not(#_#_#_) output { min-width:44px; padding-inline:6px; font-variant-numeric:tabular-nums; text-align:center; }
+    .option-error:not(#_#_#_) { margin:16px 4px 0; color:var(--admin-negative); font-size:15px; font-weight:600; line-height:1.5; }
+    .option-head:not(#_#_#_) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end; margin:28px 0 0; }
+    .option-head:not(#_#_#_) > span:last-child { padding-inline-end:56px; }
+    .option-row:not(#_#_#_) { display:grid; grid-template-columns:minmax(0,1fr) 76px 48px; align-items:center; gap:0 8px; padding-inline-start:16px; }
+    .option-row:not(#_#_#_) + .option-row { border-top:1px solid var(--phone-line); }
+    .option-row:not(#_#_#_#_) [data-row-field=price] { text-align:end; font-variant-numeric:tabular-nums; }
+    .option-row:not(#_#_#_) > button { display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; color:var(--admin-muted); }
+    .option-row:not(#_#_#_) > button svg { width:20px; height:20px; }
+    .option-row:not(#_#_#_#_)[data-new] > :is(button,[data-row-field=price]) { display:none; }
+    .option-row:not(#_#_#_)[data-new] > [data-row-field=name] { grid-column:1 / -1; }
+    .option-row:not(#_#_#_#_)[data-new] input::placeholder { color:var(--admin-orange-ink); font-weight:600; }
+    .option-row:not(#_#_#_) > small { display:none; grid-column:1 / -1; margin:-10px 0 10px; color:var(--admin-negative); font-size:14px; }
+    .option-row:not(#_#_#_)[data-off] > small { display:block; }
+    .option-row:not(#_#_#_)[data-off] input { color:var(--admin-muted); }
+
+    /* ---------- What is done less often, last: one group of plain rows, each with its sign ---------- */
+    .option-page:not(#_#_#_) .option-ends { margin-top:28px; }
+    .option-page:not(#_#_#_) .option-ends > button, #item-form:not(#_#_#_) .form-ends .admin-button { display:flex; align-items:center; justify-content:flex-start; gap:14px; width:100%; min-height:56px; margin:0; padding:8px 16px; border:0; border-radius:0; background:none!important; box-shadow:none!important; color:var(--admin-text); font:600 16px/1.35 var(--font); text-align:start; }
+    .option-page:not(#_#_#_) .option-ends > button + button, #item-form:not(#_#_#_) .form-ends .admin-button + .admin-button { border-top:1px solid var(--phone-line); }
+    .option-page:not(#_#_#_) .option-ends > button svg, #item-form:not(#_#_#_) .form-ends .admin-button svg { flex:none; width:20px; height:20px; }
+    .option-page:not(#_#_#_) .option-ends > .option-remove, #item-form:not(#_#_#_) .form-ends [data-menu-action=delete-product] { color:var(--admin-negative); }
+
+    /* ---------- One button at the bottom ---------- */
+    :is(#item-editor > footer,#promo-editor .promo-editor-footer,.option-page > footer):not(#_#_#_) { flex:none; display:block; padding:12px 16px max(12px,env(safe-area-inset-bottom)); border:0; border-top:1px solid var(--phone-line); background:var(--admin-surface); box-shadow:none; }
+    .option-page:not(#_#_#_) > footer[hidden] { display:none; }
+    :is(#item-editor > footer [data-dialog],#promo-editor .promo-editor-footer > .admin-button:not(.primary),#item-editor > footer .primary svg,#promo-editor .promo-editor-footer .primary svg):not(#_#_#_) { display:none; }
+    :is(#item-editor > footer,#promo-editor .promo-editor-footer,.option-page > footer):not(#_#_#_) .primary { width:100%; min-height:50px; margin:0; border-radius:999px; box-shadow:none; font-size:16px; font-weight:600; }
+
+    /* ==================== Settings: the list, then one subject at a time ==================== */
+    #admin-app .phone-settings .desk-row { display:none!important; }
+    #admin-app#admin-app#admin-app #view-settings { padding-inline:16px; }
+    #admin-app#admin-app#admin-app #view-settings :is(.settings-jump,.admin-page-heading p,#admin-settings-feedback:not(:has(+ #admin-settings-retry:not([hidden]))),#settings-appearance) { display:none; }
+    #admin-app#admin-app#admin-app #view-settings .admin-page-heading { display:block; margin:0 0 22px; padding:0 4px; }
+    #admin-app#admin-app#admin-app #view-settings :is(.admin-panel,.settings-section,.settings-hours) { margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; overflow:visible; }
+    /* Three switches that belong together, drawn as one group. */
+    #admin-app#admin-app#admin-app #settings-service .admin-setting-row { position:relative; display:flex; flex-wrap:nowrap; align-items:center; gap:16px; min-height:64px; margin:0; padding:12px 16px; border:1px solid var(--group-edge); border-block:0 solid var(--phone-line); border-radius:0; background:var(--admin-surface); }
+    #admin-app#admin-app#admin-app #settings-service .admin-setting-row:nth-child(1 of .admin-setting-row) { border-top:1px solid var(--group-edge); border-radius:18px 18px 0 0; }
+    #admin-app#admin-app#admin-app #settings-service .admin-setting-row + .admin-setting-row { border-top:1px solid var(--phone-line); }
+    #admin-app#admin-app#admin-app #settings-service .admin-setting-row:nth-last-child(1 of .admin-setting-row) { border-bottom:1px solid var(--group-edge); border-radius:0 0 18px 18px; }
+    #admin-app#admin-app#admin-app #settings-service .admin-setting-row > div { flex:1; min-width:0; }
+    #admin-app#admin-app#admin-app #settings-service .admin-setting-row :is(label,strong) { display:block; min-height:0; margin:0; font-size:16px; font-weight:600; line-height:1.35; }
+    #admin-app#admin-app#admin-app #settings-service .admin-setting-row p { margin:2px 0 0; font-size:14px; line-height:1.4; }
+    /* The whole pause row is the button. */
+    #admin-app#admin-app#admin-app #settings-pause#settings-pause { position:absolute; inset:0; width:100%; min-height:0; margin:0; border:0; border-radius:0; background:none!important; box-shadow:none; color:transparent; font-size:0; }
+    #admin-app#admin-app#admin-app .admin-setting-row:has(#settings-pause)::after { content:""; flex:none; width:8px; height:8px; margin:0 5px; border:solid var(--admin-muted); border-width:2px 2px 0 0; transform:rotate(45deg); }
+    [dir=rtl] #admin-app#admin-app#admin-app .admin-setting-row:has(#settings-pause)::after { transform:rotate(-135deg); }
+
+    #admin-app .phone-settings { display:block; }
+    #admin-app#admin-app#admin-app #view-settings #phone-settings > h3 { margin-top:28px; }
+    #admin-app#admin-app#admin-app .phone-group .phone-row { gap:12px; min-height:68px; padding:10px 14px; }
+    #admin-app .phone-settings > p { margin:12px 4px 0; color:var(--admin-muted); font-size:14px; line-height:1.5; }
+
+    /* One subject */
+    #admin-app#admin-app#admin-app #view-settings:not([data-section=""]) :is(#settings-service,#phone-settings,.admin-page-heading h2) { display:none; }
+    #admin-app#admin-app#admin-app .phone-back { align-items:center; gap:8px; min-height:44px; margin:-8px 0 -8px -4px; padding:0; border:0; background:none; color:var(--admin-muted); font-size:15px; font-weight:600; }
+    #admin-app #view-settings:not([data-section=""]) .phone-back { display:flex!important; }
+    #admin-app .phone-back svg { width:20px; height:20px; transform:scaleX(-1); }
+    [dir=rtl] #admin-app .phone-back svg { transform:none; }
+    #admin-app#admin-app#admin-app #restaurant-profile-form { display:block; margin:0; padding:0; }
+    #admin-app#admin-app#admin-app #restaurant-profile-form > :is(.settings-section,.settings-hours) { display:none; }
+    #admin-app#admin-app#admin-app #view-settings[data-section=settings-identity] #settings-identity,
+    #admin-app#admin-app#admin-app #view-settings[data-section=settings-contact] #settings-contact,
+    #admin-app#admin-app#admin-app #view-settings[data-section=settings-links] #settings-links,
+    #admin-app#admin-app#admin-app #view-settings[data-section=settings-weekly-hours] #settings-weekly-hours { display:block; }
+    #admin-app#admin-app#admin-app #restaurant-profile-form :is(h3,.settings-hours > legend) { float:none; width:auto; margin:0; padding:0 4px; color:var(--admin-text); font-size:24px; font-weight:700; line-height:1.25; letter-spacing:-.02em; }
+    #admin-app#admin-app#admin-app #restaurant-profile-form .settings-section-help { margin:4px 0 18px; padding:0 4px; font-size:15px; line-height:1.45; }
+    /* A field is a row: what it is, then what it says. */
+    #admin-app#admin-app#admin-app #view-settings .settings-field { display:block; margin:0; padding:10px 16px 0; }
+    #admin-app#admin-app#admin-app #view-settings .settings-field + .settings-field { border-top:1px solid var(--phone-line); }
+    #admin-app#admin-app#admin-app #view-settings .settings-field > span { display:block; margin:0; color:var(--admin-muted); font-size:14px; font-weight:400; line-height:1.4; }
+    #admin-app#admin-app#admin-app #view-settings .settings-field input:not([type=file]) { width:100%; height:40px; min-height:0; margin:0; padding:0 0 6px; border:0!important; border-radius:0; outline:0!important; background:none!important; box-shadow:none!important; color:var(--admin-text); font-size:16px; font-weight:600; }
+    [dir=rtl] #admin-app#admin-app#admin-app #view-settings .settings-field input { text-align:right; }
+    #admin-app#admin-app#admin-app #view-settings .settings-field input[type=file] { min-height:44px; margin:4px 0 12px; padding:0; border:0!important; background:none!important; box-shadow:none; font-size:14px; }
+    #admin-app#admin-app#admin-app #view-settings .settings-modes { display:block; margin:28px 0 0; padding:0; border:0; background:none; }
+    #admin-app#admin-app#admin-app #view-settings .settings-modes label { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; min-height:58px; margin:0; padding:0 16px; border:1px solid var(--group-edge); border-block:0 solid var(--phone-line); border-radius:0; background:var(--admin-surface); font-size:16px; font-weight:600; }
+    #admin-app#admin-app#admin-app #view-settings .settings-modes label + label { border-top:1px solid var(--phone-line); }
+    #admin-app#admin-app#admin-app #view-settings .settings-modes label:first-of-type { border-top:1px solid var(--group-edge); border-radius:18px 18px 0 0; }
+    #admin-app#admin-app#admin-app #view-settings .settings-modes label:last-of-type { border-bottom:1px solid var(--group-edge); border-radius:0 0 18px 18px; }
+    /* Hours: one row for the switch, then one for each day. A closed day shows no hours. */
+    #admin-app#admin-app#admin-app #view-settings .settings-hours-enable { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; gap:16px; min-height:64px; margin:18px 0 10px; padding:12px 16px; border:1px solid var(--group-edge); border-radius:18px; background:var(--admin-surface); }
+    #admin-app#admin-app#admin-app #view-settings .settings-hours-enable strong { font-size:16px; font-weight:600; }
+    #admin-app#admin-app#admin-app #view-settings .settings-hours-enable small { margin-top:2px; font-size:14px; line-height:1.4; }
+    #admin-app#admin-app#admin-app #view-settings .settings-hours-help { margin:0 0 24px; padding:0 4px; font-size:14px; line-height:1.5; }
+    #admin-app#admin-app#admin-app #view-settings .settings-day { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; margin:0; padding:8px 16px; border:0; }
+    #admin-app#admin-app#admin-app #view-settings .settings-day + .settings-day { border-top:1px solid var(--phone-line); }
+    #admin-app#admin-app#admin-app #view-settings .settings-day-name { grid-area:1 / 1; align-self:center; font-size:16px; font-weight:600; }
+    #admin-app#admin-app#admin-app #view-settings .settings-day-closed { grid-area:1 / 2; justify-self:end; flex-direction:row-reverse; gap:10px; min-height:44px; font-size:14px; }
+    #admin-app#admin-app#admin-app #view-settings .settings-day .settings-time { grid-column:auto; grid-row:2; display:flex; flex-direction:row; align-items:center; gap:8px; margin:0; font-size:14px; font-weight:400; }
+    #admin-app#admin-app#admin-app #view-settings .settings-time input { flex:1; width:auto; min-width:0; height:44px; min-height:0; padding:0; border:0!important; border-radius:0; background:none!important; box-shadow:none; color:var(--admin-text); font-size:16px; font-weight:600; }
+    #admin-app#admin-app#admin-app #view-settings .settings-time input::-webkit-calendar-picker-indicator { display:none; }
+    #admin-app#admin-app#admin-app #view-settings .settings-time input::-webkit-date-and-time-value { text-align:start; }
+    #admin-app#admin-app#admin-app #view-settings .settings-day:has(.settings-day-closed input:checked) .settings-time { display:none; }
+
+    #admin-app#admin-app#admin-app #view-settings .settings-field input[type=file]::file-selector-button { min-height:40px; margin:0; margin-inline-end:12px; padding:0 16px; border:0; border-radius:999px; background:var(--phone-tint); color:inherit; font:600 14px/1 var(--font); }
+
+    /* ---------- The team: one group for each person ---------- */
+    #admin-app#admin-app#admin-app #view-drivers .admin-employee-card { margin:0 0 12px; padding:14px 16px; border:1px solid var(--group-edge)!important; border-radius:18px; background:var(--admin-surface)!important; }
+
+    /* ---------- The menu behind "Plus": the same groups ---------- */
+    #admin-app#admin-app#admin-app .admin-more { padding:20px 16px max(24px,env(safe-area-inset-bottom)); background:var(--admin-ground); }
+    #admin-app#admin-app#admin-app .admin-more > header { margin-bottom:8px; padding-inline:4px 0; background:none!important; }
+    #admin-app#admin-app#admin-app .admin-more-identity { margin:0 0 12px; padding:8px 4px; border:0; }
+    #admin-app#admin-app#admin-app .admin-more-identity strong { font-size:16px; }
+    #admin-app#admin-app#admin-app #admin-more-nav, #admin-app#admin-app#admin-app #phone-mode { border:1px solid var(--group-edge); border-radius:18px; background:var(--admin-surface); overflow:hidden; }
+    #admin-app#admin-app#admin-app #admin-more-nav .admin-nav-link { padding:0 16px; }
+    #admin-app#admin-app#admin-app #admin-more-nav .admin-nav-link:first-child { border-top:0; }
+    #admin-app#admin-app#admin-app #admin-more-nav .admin-nav-link[aria-current] { background:var(--group-sign); }
+    #admin-app#admin-app#admin-app #phone-mode { margin-top:12px; padding:0 16px; }
+    #admin-app#admin-app#admin-app .admin-more > .admin-button { border:1px solid var(--group-edge); background:var(--admin-surface); font-size:16px; }
+}
+@media (max-width:359px) {
+    :is(#input-name,#promo-name):not(#_#_#_#_#_) { font-size:17px!important; }
+    /* The words matter more than the sign. */
+    .option-line:not(#_#_#_) > i { display:none; }
+    .option-lines:not(#_#_#_) > .option-add > svg { width:20px; height:20px; padding:0; }
+}

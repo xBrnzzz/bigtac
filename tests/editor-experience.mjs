@@ -31,7 +31,8 @@ try{
   else await page.locator('#menu-image-file').setInputFiles(photo);
   check(await page.locator('#menu-image-preview').isVisible(),`${width}: selected photo replaces the empty state`);
   if(!phone)check(await page.locator('#menu-photo-filename').innerText()==='photo.png',`${width}: chosen product filename is visible`);
-  await page.locator('[data-menu-action=remove-image]').click();
+  if(phone){await page.locator('#item-editor .editor-image-frame').click();check(await page.locator('#phone-sheet .phone-row').count()===2,`${width}: the photo offers another one, or none`);await page.locator('#phone-sheet [data-danger]').click();}
+  else await page.locator('[data-menu-action=remove-image]').click();
   check(await page.locator('#menu-image-preview').isHidden(),`${width}: removing the photo restores the empty state`);
   await page.keyboard.press('Escape');await editProduct(page);
   check(await page.evaluate(()=>document.activeElement.id==='item-editor-title'),`${width}: the editor opens on its title, with no ring around the close button`);
@@ -48,7 +49,7 @@ try{
   if(phone){
    // One page: the choice and the supplements are two lines. Each opens its own page, fits, and comes back.
    const lines=page.locator('#item-options .option-line');
-   check(await lines.count()===2&&(await lines.first().innerText()).includes('Un choix obligatoire')&&(await lines.first().innerText()).includes('Coca-Cola, Jus d’orange +5'),`${width}: a choice reads as one line`);
+   check(await lines.count()===2&&(await lines.first().innerText()).includes('Obligatoire')&&(await lines.first().innerText()).includes('Coca-Cola, Jus d’orange +5'),`${width}: a choice reads as one line`);
    check(await page.locator('#item-editor .menu-dialog-body').evaluate(e=>e.scrollWidth<=e.clientWidth+1),`${width}: the dish page fits`);
    for(const line of [0,1]){
     await lines.nth(line).click();
@@ -96,7 +97,7 @@ try{
    check(await dialog.locator('.option-step output').first().innerText()==='2','Several choices start at two, and the limit can be changed');
    await dialog.locator('[data-rule-required]').uncheck();
    await finishOptions(page,'promo');
-   check((await line.innerText()).includes('Jusqu’à 2 choix'),'The line of a promotion follows the configured limit');
+   check((await line.innerText()).includes('Jusqu’à 2'),'The line of a promotion follows the configured limit');
   }
   if(width===768){
    await page.locator('#promo-tab-choices').click();

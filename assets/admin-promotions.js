@@ -10,10 +10,11 @@ const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 export function createPromotions({session,toast,upload,settings,library=()=>[]}){
     const service=operationsService(session),$=id=>document.getElementById(id);let stop=null,timer=null,rows=[],expected=null,groups=[],extras=[],busy=false,blocked=true,epoch=0;
     const feedback=document.createElement('p');feedback.id='promo-feedback';feedback.setAttribute('role','status');$('promotions-list').before(feedback);
-    const schedule=document.createElement('section');schedule.className='promo-schedule';schedule.dataset.promoPanel='publish';schedule.hidden=true;schedule.innerHTML="<h4 data-ui-copy=\"Publication et calendrier\">Publication et calendrier</h4><p data-ui-copy=\"Choisissez la visibilité et les dates de votre offre.\">Choisissez la visibilité et les dates de votre offre.</p><label class=\"editor-publication\"><input type=\"checkbox\" id=\"promo-visible\" checked><span data-ui-copy=\"Publié sur la carte\">Publié sur la carte</span></label><p data-ui-copy=\"Dates facultatives · fuseau du restaurant\">Dates facultatives · fuseau du restaurant</p><label data-ui-copy=\"Début\">Début<input id=\"promo-start\" name=\"promotion-start\" type=\"datetime-local\" class=\"w-full p-3 border rounded-xl\"></label><label data-ui-copy=\"Fin\">Fin<input id=\"promo-end\" name=\"promotion-end\" type=\"datetime-local\" class=\"w-full p-3 border rounded-xl\"></label>";$('promo-form').append(schedule);
+    const schedule=document.createElement('section');schedule.className='promo-schedule';schedule.dataset.promoPanel='publish';schedule.hidden=true;schedule.innerHTML="<h4 data-ui-copy=\"Publication et calendrier\">Publication et calendrier</h4><p data-ui-copy=\"Choisissez la visibilité et les dates de votre offre.\">Choisissez la visibilité et les dates de votre offre.</p><label class=\"editor-publication\"><input type=\"checkbox\" id=\"promo-visible\" checked><span data-ui-copy=\"Publié sur la carte\">Publié sur la carte</span></label><p data-ui-copy=\"Dates facultatives · fuseau du restaurant\">Dates facultatives · fuseau du restaurant</p><label data-ui-copy=\"Début\">Début<input id=\"promo-start\" name=\"promotion-start\" type=\"datetime-local\" class=\"w-full p-3 border rounded-xl\"><b class=\"date-empty\" data-ui-copy=\"Ajouter\">Ajouter</b></label><label data-ui-copy=\"Fin\">Fin<input id=\"promo-end\" name=\"promotion-end\" type=\"datetime-local\" class=\"w-full p-3 border rounded-xl\"><b class=\"date-empty\" data-ui-copy=\"Ajouter\">Ajouter</b></label>";$('promo-form').append(schedule);
     let baseline=null;
     // On phones the offer is one short page, and its choices use the same pages as the dishes.
     const phone=matchMedia('(max-width:767px)'),phoneOptions=document.createElement('section');
+    $('promo-photo-frame').insertAdjacentHTML('beforeend',`<b class="photo-badge">${icon('camera')}</b>`);
     phoneOptions.dataset.promoPanel='options';phoneOptions.hidden=true;
     phoneOptions.innerHTML=`<h4>${uiMarkup('Choix et suppléments')}</h4><div id="promo-options"></div>`;
     $('promo-form').querySelector('[data-promo-panel=basic]').after(phoneOptions);
@@ -47,7 +48,7 @@ export function createPromotions({session,toast,upload,settings,library=()=>[]})
         if(target){
             switchSection(target.closest('[data-promo-panel]').dataset.promoPanel);
             const inline=document.createElement('p');inline.id='promo-field-error';inline.className='editor-field-error';setUiText(inline,message);
-            (target.closest('.promo-identity-fields')||target).after(inline);target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby',[target.getAttribute('aria-describedby'),inline.id].filter(Boolean).join(' '));
+            ((matchMedia('(max-width:767px)').matches&&target.closest('.promo-identity-fields > div'))||target.closest('.promo-identity-fields')||target).after(inline);target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby',[target.getAttribute('aria-describedby'),inline.id].filter(Boolean).join(' '));
         }
         const focus=target||error;focus.focus({preventScroll:true});focus.scrollIntoView({block:'center'});
     }
@@ -111,7 +112,9 @@ export function createPromotions({session,toast,upload,settings,library=()=>[]})
         });
         $('promotions-list').innerHTML=labels.join('')||(blocked?'':"<div class=\"menu-empty\"><h3 data-ui-copy=\"Aucune offre enregistrée.\">Aucune offre enregistrée.</h3></div>");
     }
-    function draw(){
+    const emptyDates=()=>['promo-start','promo-end'].forEach(id=>$(id).toggleAttribute('data-empty',!$(id).value));
+    for(const type of ['input','change'])schedule.addEventListener(type,emptyDates);
+    function draw(){emptyDates();
         const option=(o,path)=>`<div class="promo-option-fields"><label data-ui-copy="Option">Option<input aria-label="Nom de l’option" class="p-2 border rounded-xl min-w-0" data-pfield="${path}.name" value="${e(o.name)}" data-ui-aria-label="Nom de l’option"></label><label data-ui-copy="Prix + DH">Prix + DH<input aria-label="Prix de l’option" class="p-2 border rounded-xl w-24" type="number" min="0" step="0.01" data-pfield="${path}.price" value="${e(o.price)}" data-ui-aria-label="Prix de l’option"></label></div>`;
         $('promo-container-choices').innerHTML=groups.map((g,i)=>`<fieldset class="menu-choice-group" data-promo-group="${i}">
             <legend>Groupe ${i+1}</legend>
