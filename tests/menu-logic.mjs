@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {startAdminFixtureServer} from './fixtures/admin-server.mjs';
 import {startFixtureServer} from './fixtures/server.mjs';
+import { editProduct, menuAction } from './fixtures/phone-admin.mjs';
 const admin=await startAdminFixtureServer(),store=await startFixtureServer(),browser=await chromium.launch();
 let checks=0,production=0;const errors=[];
 const check=(value,label)=>{assert.ok(value,label);checks++;};
@@ -15,7 +16,7 @@ try{
     for(const width of [320,390,768,1440]){
         const {page:p,context}=await open(admin.url+'/admin.html#menu',width);await p.locator('.menu-product').first().waitFor();
         const history=await p.evaluate(()=>JSON.stringify(__adminFixture.data.orders));
-        await p.locator('[data-product=tacos] [data-menu-action=edit]').click();
+        await editProduct(p,p.locator('[data-product=tacos]'));
         check(await p.locator('#input-desc').evaluate(e=>{const c=getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number);return c[0]>=220&&c[0]<250&&Math.max(...c.slice(0,3))-Math.min(...c.slice(0,3))<8;}),'Description has a quiet gray input surface');
         await act(p,'editor-tab').filter({hasText:'Choix'}).click();
         await p.locator('#menu-choice-template').selectOption('sizes');await act(p,'add-choice').click();
@@ -58,12 +59,12 @@ try{
         check(await p.evaluate(()=>JSON.stringify(__adminFixture.data.orders))===history,'Historical orders unchanged');await context.close();
     }
     {
-        const {page:p,context}=await open(admin.url+'/admin.html#menu',390);await p.locator('.menu-product').first().waitFor();await p.locator('[data-menu-action=groups]').click();await p.locator('#menu-groups-dialog [data-menu-action=new-group]').click();
+        const {page:p,context}=await open(admin.url+'/admin.html#menu',390);await p.locator('.menu-product').first().waitFor();await menuAction(p,'groups');await p.locator('#menu-groups-dialog [data-menu-action=new-group]').click();
         await p.locator('#menu-group-editor .menu-template-details>summary').click();await p.locator('#menu-group-template').selectOption('sauces');p.once('dialog',dialog=>dialog.accept());await p.locator('#menu-group-editor [data-menu-action=group-template]').click();
         await p.locator('#menu-group-editor [data-selection-preset]').selectOption('atleast');await p.locator('#menu-group-editor .menu-rule-details>summary').click();await p.locator('#menu-group-editor [data-group-field=min]').fill('2');
         await p.locator('#menu-group-editor [data-menu-action=save-group]').click();await p.locator('#menu-group-editor').waitFor({state:'hidden'});
         check(await p.evaluate(()=>__adminFixture.data.modifierGroups[0].min===2&&__adminFixture.data.modifierGroups[0].max===0),'Shared group uses same preset contract');await p.keyboard.press('Escape');
-        await p.locator('[data-product=tacos] [data-menu-action=edit]').click();await p.locator('#input-price').fill('0.001');await act(p,'editor-tab').filter({hasText:'Aperçu'}).click();
+        await editProduct(p,p.locator('[data-product=tacos]'));await p.locator('#input-price').fill('0.001');await act(p,'editor-tab').filter({hasText:'Aperçu'}).click();
         check(await p.locator('#menu-product-preview').innerText().then(text=>text.includes('Corrigez les prix')),'Invalid draft money shows preview feedback');await context.close();
     }
     {

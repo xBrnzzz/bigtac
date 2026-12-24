@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {chromium} from 'playwright';
 import {startAdminFixtureServer} from './fixtures/admin-server.mjs';
+import { editProduct, editPromotion } from './fixtures/phone-admin.mjs';
 
 const {server,url}=await startAdminFixtureServer(),browser=await chromium.launch();
 const output=process.env.BIGTAC_EDITOR_SCREENSHOTS;if(output)fs.mkdirSync(output,{recursive:true});
@@ -32,7 +33,7 @@ try{
   check(await page.locator('#menu-photo-filename').innerText()==='photo.png',`${width}: chosen product filename is visible`);
   await page.locator('[data-menu-action=remove-image]').click();
   check(await page.locator('#menu-image-preview').isHidden(),`${width}: removing the photo restores the empty state`);
-  await page.keyboard.press('Escape');await page.locator('[data-menu-action=edit]').first().click();
+  await page.keyboard.press('Escape');await editProduct(page);
   if(width===320){
    check(await page.locator('#item-editor>footer').evaluate(e=>e.getBoundingClientRect().height<=115),'320: product footer leaves room for editing');
    check(await page.locator('#input-name').evaluate(e=>e.getBoundingClientRect().top<260),'320: first product field starts earlier');
@@ -58,7 +59,7 @@ try{
   await page.locator('#item-editor [data-tab=basic]').click();await page.locator('#input-name').fill('Tacos poulet modifié');
   await page.locator('#btn-save-item').click();await page.locator('#item-editor').waitFor({state:'hidden'});
   check(await page.evaluate(()=>__adminFixture.data.menuItems[0].mandatoryChoices[0].options.length===2&&__adminFixture.data.menuItems[0].supplements[0].price===5),`${width}: saving preserves populated choices and supplements`);
-  await page.evaluate(()=>switchView('promotions'));await page.locator('[data-promo-action=edit]').first().click();
+  await page.evaluate(()=>switchView('promotions'));await editPromotion(page);
   await page.waitForFunction(()=>!document.getElementById('btn-save-promo').disabled);
   await page.locator('#promo-name').fill('');await page.locator('#promo-tab-publish').click();await page.locator('#btn-save-promo').click();
   check(await page.locator('#promo-name').getAttribute('aria-invalid')==='true',`${width}: promotion marks the missing name`);

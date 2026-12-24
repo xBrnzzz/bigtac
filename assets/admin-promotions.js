@@ -67,7 +67,7 @@ export function createPromotions({session,toast,upload,settings}){
         }
         setUiText($('promo-photo-button'), hasPhoto?'Remplacer la photo':'Ajouter une photo');
         $('promo-photo-frame').setAttribute('aria-label',hasPhoto?'Remplacer la photo de la promotion':'Ajouter la photo de la promotion');
-        $('promo-photo-filename').textContent=selected?.name||(hasPhoto?'Photo actuelle':'Aucun fichier sélectionné');
+        if(selected){delete $('promo-photo-filename').dataset.uiCopy;$('promo-photo-filename').textContent=selected.name;}else setUiText($('promo-photo-filename'),hasPhoto?'Photo actuelle':'Aucun fichier sélectionné');
     }
     $('promo-image-file').addEventListener('change',()=>{
         const file=$('promo-image-file').files[0];if(!file)return;

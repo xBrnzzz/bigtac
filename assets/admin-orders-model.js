@@ -42,7 +42,7 @@ export const HISTORY_PAGE = 30;
 export const ORDER_COLUMNS = [
     { id:'pending', label:'En attente', hint:'À accepter', tone:'waiting' },
     { id:'confirmed', label:'En cuisine', hint:'En préparation', tone:'cooking' },
-    { id:'delivery', label:'Prêt / livraison', hint:'Retrait ou remise au livreur', tone:'handoff' },
+    { id:'delivery', label:'Prêtes', hint:'Retrait ou remise au livreur', tone:'handoff' },
     { id:'history', label:'Terminées', hint:'Historique récent', tone:'finished' }
 ];
 export const textValue = (value, fallback='') => typeof value==='string' || typeof value==='number' && Number.isFinite(value) ? String(value) : fallback;

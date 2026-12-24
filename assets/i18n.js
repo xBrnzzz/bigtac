@@ -20,7 +20,7 @@ const translations = {
         "analysis.sur_place": "Sur place",
         "analysis.other": "Autre / non renseigné",
         "analysis.count": "Commandes reçues",
-        "analysis.value": "Valeur enregistrée",
+        "analysis.value": "Valeur des commandes",
         "analysis.average": "Panier moyen",
         "analysis.rejections": "Taux de refus",
         "analysis.grossNote": "Montants des commandes hors refus, encaissement non vérifié.",
@@ -336,13 +336,13 @@ const translations = {
         'driver.loading': 'Chargement des courses…',
         'driver.assigned': 'Attribuée',
         'driver.no_destination': 'Destination non renseignée',
-        'driver.total': 'Total enregistré',
+        'driver.total': 'Total',
         'driver.fee': 'Frais de livraison',
         'driver.call': 'Appeler',
         'driver.read_error': 'Chargement impossible. Rechargez la page pour réessayer.',
 
         // Admin Shell & General
-        'admin.overview': 'Vue d’ensemble',
+        'admin.overview': 'Accueil',
         'admin.workspace': 'Espace équipe',
         'admin.nav_operations': 'Opérations',
         'admin.nav_catalog': 'Catalogue',
@@ -716,7 +716,7 @@ const translations = {
         'driver.read_error': 'Could not load deliveries. Reload the page to retry.',
 
         // Admin Shell & General
-        'admin.overview': 'Overview',
+        'admin.overview': 'Home',
         'admin.workspace': 'Staff workspace',
         'admin.nav_operations': 'Operations',
         'admin.nav_catalog': 'Catalog',
@@ -1090,7 +1090,7 @@ const translations = {
         'driver.read_error': 'تعذّر تحميل التوصيلات. أعد تحميل الصفحة للمحاولة مجدداً.',
 
         // Admin Shell & General
-        'admin.overview': 'نظرة عامة',
+        'admin.overview': 'الرئيسية',
         'admin.workspace': 'مساحة الفريق',
         'admin.nav_operations': 'العمليات',
         'admin.nav_catalog': 'القائمة',

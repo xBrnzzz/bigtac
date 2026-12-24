@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { startAdminFixtureServer } from './fixtures/admin-server.mjs';
+import { openKitchen } from './fixtures/phone-admin.mjs';
 
 // Reference-size comparisons; only the isolated in-memory Firebase fixture runs.
 const output=process.env.BIGTAC_VISUAL_SCREENSHOTS;
@@ -44,7 +45,7 @@ try {
         await page.evaluate(()=>document.fonts.ready);
         for(const screen of ['overview','orders','kitchen']) {
             if(screen==='orders') {await page.evaluate(()=>switchView('orders'));await page.locator('#list-pending .order-card').first().waitFor();await page.evaluate(()=>showOrderCol('history'));await page.locator('#list-history .order-card').first().waitFor();await page.evaluate(()=>showOrderCol('pending'));}
-            if(screen==='kitchen')await page.locator('#orders-mode-kitchen').click();
+            if(screen==='kitchen')await openKitchen(page);
             await page.screenshot({path:path.join(output,`${prefix}-reference-${screen}-${width}x${height}.png`),fullPage:true,animations:'disabled'});
             check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${screen} fits ${width}`);
             if(!before&&screen==='overview') {

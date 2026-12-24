@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import { foreground, glovoURL, GLOVO_LISTING, siteTheme, storefrontAppearance, storefrontAppearanceIssue } from '../assets/storefront-appearance.js';
 import { startAdminFixtureServer } from './fixtures/admin-server.mjs';
 import { startFixtureServer } from './fixtures/server.mjs';
+import { openSiteEditor } from './fixtures/phone-admin.mjs';
 
 assert.equal(glovoURL(GLOVO_LISTING), GLOVO_LISTING);
 for (const invalid of ['javascript:alert(1)', 'http://glovoapp.com/x', 'https://glovoapp.com.example.test/x', 'https://glovoapp.com@evil.test/x', 'https://glovoapp.com:1234/x']) {
@@ -72,7 +73,7 @@ try {
     }
     for (const width of [320, 390, 768, 1440]) {
         const page = await visit(admin.url + '/admin.html#settings', width);
-        await page.locator('#edit-storefront').click();
+        await openSiteEditor(page);
         const dialog = page.locator('#storefront-editor');
         const frame = dialog.frameLocator('iframe');
         await frame.locator('[data-glovo-placement="hero"]').waitFor();

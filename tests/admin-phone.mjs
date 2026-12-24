@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { startAdminFixtureServer } from './fixtures/admin-server.mjs';
+import { editProduct, isPhone, openSettings } from './fixtures/phone-admin.mjs';
+
+// The simpler Admin keeps every function: whatever moved behind "···" on phones is still reached and still works,
+// messages stay readable, and every page fits in both themes. Fixture database only.
+const admin = await startAdminFixtureServer(), browser = await chromium.launch();
+let passed = 0;
+const errors = [];
+const check = (value, message) => { assert.ok(value, message); passed++; };
+async function open(width, query = '') {
+    const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+    await context.route(/(firestore\.googleapis\.com|identitytoolkit\.googleapis\.com|gstatic\.com\/firebasejs)/, route => route.abort());
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(`${admin.url}/admin.html?orders=rich&menu=rich&${query}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof switchView === 'function' && !document.getElementById('admin-app').hidden);
+    return page;
+}
+const show = (page, view) => page.evaluate(view => switchView(view), view);
+const sheetRows = page => page.locator('#phone-sheet .phone-row strong > span').evaluateAll(all => all.map(el => el.dataset.uiCopy));
+const closeSheet = page => page.locator('#phone-sheet .phone-close').click();
+const item = page => page.evaluate(() => __adminFixture.data.menuItems.find(row => row.id === 'tacos'));
+async function fromRow(page, label) {
+    await page.locator('[data-product=tacos] summary').click();
+    await page.locator('#phone-sheet .phone-row').filter({ has: page.locator(`[data-ui-copy="${label}"]`) }).click();
+}
+
+async function phoneFunctions(width) {
+    const page = await open(width);
+    // Menu
+    await show(page, 'menu');
+    await page.locator('.menu-product').first().waitFor();
+    await page.locator('#menu-options').click();
+    assert.deepEqual(await sheetRows(page), ['Gérer les catégories', 'Groupes de choix', 'Filtrer les produits', 'Sélectionner plusieurs produits', 'Importer un menu', 'Actualiser']);
+    await page.locator('#phone-sheet .phone-row').filter({ hasText: 'Sélectionner plusieurs produits' }).click();
+    await page.locator('[data-product=tacos] h4').click();
+    await page.locator('[data-product=burger] h4').click();
+    check(await page.locator('#menu-bulk').isVisible() && await page.locator('[data-select]:checked').count() === 2, `${width}: tapping rows ticks them while selecting`);
+    await page.locator('#menu-bulk-action').selectOption('move');
+    check(await page.locator('#menu-bulk-category').isVisible(), `${width}: moving asks for the category`);
+    await page.locator('#menu-bulk-action').selectOption('stock');
+    await page.locator('#menu-bulk [data-menu-action=bulk]').click();
+    await page.waitForFunction(() => ['tacos', 'burger'].every(id => __adminFixture.data.menuItems.find(row => row.id === id).isAvailable === false));
+    await page.locator('.phone-select-end').click();
+    check(await page.locator('#menu-options').isVisible() && !await page.locator('.phone-select-end').isVisible(), `${width}: selecting can be ended`);
+    await page.locator('[data-product=tacos] .menu-stock').click();
+    await page.waitForFunction(() => __adminFixture.data.menuItems.find(row => row.id === 'tacos').isAvailable === true);
+    passed++;
+    await page.locator('[data-product=tacos] summary').click();
+    check((await sheetRows(page)).length >= 5, `${width}: a dish keeps edit, duplicate, hide, move and delete`);
+    await closeSheet(page);
+    const order = (await item(page)).order;
+    await fromRow(page, 'Descendre');
+    await page.waitForFunction(order => __adminFixture.data.menuItems.find(row => row.id === 'tacos').order !== order, order);
+    await fromRow(page, 'Masquer');
+    await page.waitForFunction(() => __adminFixture.data.menuItems.find(row => row.id === 'tacos').isVisible === false);
+    passed += 2;
+    // A refusal is read where the person is looking, in the product window and in the promotion window.
+    await editProduct(page, page.locator('[data-product=tacos]'));
+    check(!await page.locator('#item-editor [data-save-state]').isVisible(), `${width}: no resting line above the buttons`);
+    await page.locator('#input-name').fill('Tacos local');
+    await page.evaluate(() => { __adminFixture.failWrites = true; });
+    await page.locator('#btn-save-item').click();
+    await page.locator('#item-editor [data-save-state][role=alert]').waitFor();
+    check(await page.locator('#btn-save-item').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), `${width}: the message leaves the buttons in reach`);
+    await page.evaluate(() => { __adminFixture.failWrites = false; });
+    await page.keyboard.press('Escape');
+    await page.locator('#item-editor').waitFor({ state: 'hidden' });
+    // Promotions
+    await show(page, 'promotions');
+    await page.locator('.promo-entry .phone-options').first().click();
+    assert.deepEqual(await sheetRows(page), ['Modifier', 'Copier', 'Désactiver', 'Supprimer']);
+    await page.locator('#phone-sheet .phone-row').filter({ hasText: 'Désactiver' }).click();
+    await page.waitForFunction(() => __adminFixture.data.promotions[0].isVisible === false);
+    await page.locator('.promo-entry .phone-options').first().click();
+    await page.locator('#phone-sheet .phone-row').filter({ hasText: 'Supprimer' }).click();
+    await page.waitForFunction(() => __adminFixture.data.promotions.length === 0);
+    passed += 2;
+    // Orders
+    await show(page, 'orders');
+    await page.locator('#list-pending .order-card').first().waitFor();
+    check(await page.locator('#orders-sound-phone').isVisible(), `${width}: the sound button stays in view`);
+    await page.locator('#orders-sound-phone').click();
+    check(await page.locator('#orders-sound').getAttribute('aria-pressed') === 'true' && await page.locator('#orders-sound-phone').getAttribute('aria-pressed') === 'true', `${width}: it turns the sound on`);
+    await page.locator('#orders-options').click();
+    assert.deepEqual(await sheetRows(page), ['Rechercher ou filtrer', 'Commandes terminées', 'Vue cuisine', 'Pause', 'Actualiser']);
+    await page.locator('#phone-sheet .phone-row').filter({ hasText: 'Commandes terminées' }).click();
+    check(await page.locator('#view-orders').getAttribute('data-tab') === 'history' && await page.locator('#col-history').isVisible(), `${width}: finished orders open`);
+    // Settings, one subject at a time
+    await show(page, 'settings');
+    check(await page.locator('#toggle-store').isVisible() && !await page.locator('#restaurant-profile-form').isVisible(), `${width}: Settings opens on the list, with open or close first`);
+    for (const [section, field] of [['settings-identity', '#restaurant-restaurantName'], ['settings-contact', '#restaurant-phone'], ['settings-links', '[name="mode-livraison"]'], ['settings-weekly-hours', '[name=useHours]']]) {
+        await openSettings(page, section);
+        check(await page.locator(field).isVisible(), `${width}: ${section} opens`);
+    }
+    await page.locator('[name=useHours]').click();
+    check(await page.locator('#restaurant-profile-form button:not([type])').evaluate(el => el.checkVisibility() && el.getBoundingClientRect().bottom <= document.getElementById('admin-bottom-nav').getBoundingClientRect().top + 1), `${width}: the save button appears with the first change, above the bottom bar`);
+    await page.locator('#settings-back').click();
+    await openSettings(page, 'settings-contact');
+    await page.locator('#restaurant-email').fill('bad');
+    await page.locator('#restaurant-profile-form button:not([type])').click();
+    check(await page.locator('#restaurant-profile-feedback').isVisible() && (await page.locator('#restaurant-profile-feedback').innerText()).includes('invalide'), `${width}: a refused setting says why`);
+    // "Plus": team, promotions, settings, language and night mode
+    await page.evaluate(() => { document.documentElement.dataset.siteTheme = 'charbon'; });
+    await page.locator('#admin-bottom-nav button').last().click();
+    check(await page.locator('#admin-more .phone-segments').isVisible() && await page.locator('#admin-more-nav button, #admin-more-nav a').count() >= 3, `${width}: Plus lists the other pages and the languages`);
+    await page.locator('#admin-more [data-lang-btn=ar]').click();
+    check(await page.locator('html').getAttribute('dir') === 'rtl', `${width}: the language changes from Plus`);
+    await page.context().close();
+}
+
+async function layouts(width) {
+    for (const look of ['theme=bigtac', 'theme=charbon-light', 'theme=charbon']) {
+        const page = await open(width, look);
+        for (const language of ['fr', 'ar']) {
+            await page.evaluate(language => setAppLanguage(language), language);
+            for (const view of ['overview', 'orders', 'menu', 'promotions', 'drivers', 'settings']) {
+                await show(page, view);
+                const root = page.locator(`#view-${view}`);
+                await root.waitFor();
+                const result = await root.evaluate(el => {
+                    const seen = node => node.checkVisibility() && node.getBoundingClientRect().width > 1;
+                    const small = [...el.querySelectorAll('*')].filter(node => seen(node) && [...node.childNodes].some(child => child.nodeType === 3 && child.data.trim()) && parseFloat(getComputedStyle(node).fontSize) > 0 && parseFloat(getComputedStyle(node).fontSize) < 12);
+                    const titles = [...el.querySelectorAll('h2')].filter(seen).map(node => parseFloat(getComputedStyle(node).fontSize));
+                    const others = [...el.querySelectorAll('h3,h4')].filter(seen).map(node => parseFloat(getComputedStyle(node).fontSize));
+                    return { fits: document.documentElement.scrollWidth <= innerWidth && el.scrollWidth <= el.clientWidth + 1, small: small.map(node => node.className + ':' + node.textContent.trim().slice(0, 20)), clear: titles.length === 1 && others.every(size => size < titles[0]) };
+                });
+                const label = `${width}/${look}/${language}/${view}`;
+                check(result.fits, `${label}: fits`);
+                check(!result.small.length, `${label}: no text under 12 px (${result.small})`);
+                check(result.clear, `${label}: one page title, larger than every other title`);
+            }
+        }
+        if (!isPhone(page)) {
+            await show(page, 'settings');
+            check(await page.locator('[data-jump-section]').first().isVisible() && await page.locator('#restaurant-restaurantName').isVisible(), `${width}/${look}: Settings keeps its list beside the form`);
+            check(!await page.locator('.phone-options:visible').count(), `${width}/${look}: nothing hides behind "···" on a computer`);
+        }
+        await page.context().close();
+    }
+}
+try {
+    await Promise.all([phoneFunctions(320), phoneFunctions(390), layouts(360), layouts(1440)]);
+    assert.deepEqual(errors, []);
+    console.log(`${passed} simpler Admin checks passed: phone paths at 320 and 390 px, both themes in French and Arabic at 360 and 1440 px`);
+} finally {
+    await browser.close(); admin.server.close();
+}

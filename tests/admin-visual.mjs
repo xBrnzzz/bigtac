@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startAdminFixtureServer } from './fixtures/admin-server.mjs';
+import { leaveKitchen, openKitchen } from './fixtures/phone-admin.mjs';
 
 // Isolated visual review: the server substitutes every Firebase import.
 const output = process.env.BIGTAC_VISUAL_SCREENSHOTS;
@@ -31,7 +32,7 @@ try {
         await page.evaluate(() => document.fonts.ready);
         for (const screen of ['overview', 'orders', 'kitchen', 'detail']) {
             if (screen === 'orders') { await page.evaluate(() => switchView('orders')); await page.locator('#list-pending .order-card').first().waitFor(); }
-            if (screen === 'kitchen') await page.locator('#orders-mode-kitchen').click();
+            if (screen === 'kitchen') await openKitchen(page);
             if (screen === 'detail') await page.locator('#list-confirmed [data-open]').first().click();
             await page.screenshot({ path: path.join(output, `${before ? 'before' : 'after'}-${screen}-${width}.png`), fullPage:true });
             check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${screen}: page fits ${width}`);
@@ -72,7 +73,7 @@ try {
             }
         }
         if (!before) {
-            await page.locator('#orders-mode-service').click();
+            await leaveKitchen(page);
             await page.evaluate(()=>showOrderCol('history'));
             await page.locator('#list-history .order-card').first().waitFor();
             await page.screenshot({path:path.join(output,`after-orders-history-${width}.png`),fullPage:true});

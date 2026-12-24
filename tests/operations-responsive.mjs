@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {startAdminFixtureServer} from './fixtures/admin-server.mjs';
+import { editPromotion, openSettings } from './fixtures/phone-admin.mjs';
 
 const {server,url}=await startAdminFixtureServer(),browser=await chromium.launch();
 let checks=0,production=0;const errors=[];
@@ -12,7 +13,7 @@ try{
     for(const width of [320,390,768,1440]){
         await page.setViewportSize({width,height:900});
         await page.evaluate(()=>switchView('promotions'));
-        await page.locator('[data-promo-action=edit]').first().click();
+        await editPromotion(page);
         await page.waitForFunction(()=>!document.getElementById('btn-save-promo').disabled);
         await page.evaluate(()=>addPromoChoiceGroup());
         assert.ok(await page.evaluate(()=>{
@@ -21,6 +22,7 @@ try{
         }),`Promotion editor overflow at ${width}`);checks++;
         page.once('dialog',dialog=>dialog.accept());
         await page.evaluate(()=>{closePromoEditor();switchView('settings');});
+        await openSettings(page,'settings-links');
         await page.locator('#restaurant-profile-form').waitFor({state:'visible'});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Settings overflow at ${width}`);checks++;
     }

@@ -22,7 +22,7 @@ function cachedDateFmt(key, locale, options) {
 const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 export function createOverview(container, navigate, openOrder) {
     const page = document.createElement('section'); page.id = 'view-overview'; page.className = 'admin-page hidden';
-    page.innerHTML = `<header class="admin-page-heading shift-heading"><div><h2 data-i18n="admin.overview">Vue d’ensemble</h2><p id="overview-window"></p></div><a href="#orders" data-view="orders" class="admin-button primary"><span data-i18n="admin.open_orders">Voir les commandes</span> ${icon('arrow')}</a></header>
+    page.innerHTML = `<header class="admin-page-heading shift-heading"><div><h2 data-i18n="admin.overview">Accueil</h2><p id="overview-window"></p></div><a href="#orders" data-view="orders" class="admin-button primary"><span data-i18n="admin.open_orders">Voir les commandes</span> ${icon('arrow')}</a></header>
         <div class="overview-modes" role="group" aria-label="Vues du tableau de bord" data-i18n-aria="analysis.reports">
             <button type="button" id="overview-live-button" aria-controls="overview-live" aria-pressed="true">${icon('clock')}<span data-i18n="admin.shift">Service en cours</span></button>
             <button type="button" id="overview-analysis-button" aria-controls="overview-analysis" aria-pressed="false">${icon('chart')}<span data-i18n="analysis.tab">Analyse</span></button>
@@ -34,12 +34,12 @@ export function createOverview(container, navigate, openOrder) {
             <div id="overview-attention"></div><div id="overview-next-order"></div>
         </section>
         <dl class="admin-kpis" aria-label="Commandes créées aujourd’hui" data-ui-aria-label="Commandes créées aujourd’hui">
-        ${[['orders','Commandes aujourd’hui','Toutes, refusées incluses','shopping-bag'],['completed','Terminées','Créées aujourd’hui · livrées','check'],['pending','En attente','Créées aujourd’hui','clock'],['value','Valeur enregistrée','Hors refusées · non encaissée','wallet']].map(([key,label,note,glyph])=>`<div class="admin-kpi" data-metric="${key}"><dt><span class="admin-metric-icon">${icon(glyph)}</span>${uiMarkup(label)}</dt><dd id="overview-${key}">—</dd><small>${uiMarkup(note)}</small></div>`).join('')}</dl>
+        ${[['orders','Commandes aujourd’hui','Toutes, même les refusées','shopping-bag'],['completed','Terminées','Reçues aujourd’hui et livrées','check'],['pending','En attente','Reçues aujourd’hui','clock'],['value','Valeur des commandes','Sans les refusées · paiement non vérifié','wallet']].map(([key,label,note,glyph])=>`<div class="admin-kpi" data-metric="${key}"><dt><span class="admin-metric-icon">${icon(glyph)}</span>${uiMarkup(label)}</dt><dd id="overview-${key}">—</dd><small>${uiMarkup(note)}</small></div>`).join('')}</dl>
         <div class="admin-overview-grid">
             <section class="admin-panel" data-panel="hourly"><div class="admin-panel-head"><h3>${icon('chart')}${uiMarkup('Commandes par heure')}</h3><button id="overview-refresh" class="admin-button" data-ui-copy="Actualiser">${icon('refresh')}Actualiser</button></div><div id="overview-hourly" class="admin-chart"></div><p id="overview-hourly-note" class="admin-subtle" data-ui-copy="Heure locale · refusées incluses">Heure locale · refusées incluses</p></section>
 
             <section class="admin-panel" data-panel="recent"><div class="admin-panel-head"><h3>${icon('shopping-bag')}${uiMarkup('Commandes récentes')}</h3><a href="#orders" data-view="orders" class="admin-panel-link">${uiMarkup('Voir toutes')} ${icon('arrow')}</a></div><div id="overview-recent"></div><p class="admin-subtle" data-ui-copy="Les 4 dernières commandes reçues sur la période de 7 jours.">Les 4 dernières commandes reçues sur la période de 7 jours.</p></section>
-            <section class="admin-panel" data-panel="actions"><div class="admin-panel-head"><h3>${icon('sliders')}${uiMarkup('Actions rapides')}</h3><small id="overview-store" data-ui-copy="Statut du restaurant indisponible">Statut du restaurant indisponible</small></div><div class="admin-quick-actions"><button class="admin-button" id="overview-add-product">${icon('plus')}<span class="admin-action-label" data-ui-copy="Ajouter un produit">Ajouter un produit</span></button><a href="#menu" data-view="menu" class="admin-button">${icon('grid')}<span class="admin-action-label" data-ui-copy="Gérer la carte">Gérer la carte</span></a><button class="admin-button" id="overview-add-promo">${icon('tag')}<span class="admin-action-label" data-ui-copy="Créer une promotion">Créer une promotion</span></button><a href="#settings" data-view="settings" class="admin-button">${icon('sliders')}<span class="admin-action-label" data-ui-copy="Disponibilité du restaurant">Disponibilité du restaurant</span></a></div><p id="overview-delay" class="admin-subtle"></p></section>
+            <section class="admin-panel" data-panel="actions"><div class="admin-panel-head"><h3>${icon('sliders')}${uiMarkup('Actions rapides')}</h3><small id="overview-store" data-ui-copy="Statut du restaurant indisponible">Statut du restaurant indisponible</small></div><div class="admin-quick-actions"><button class="admin-button" id="overview-add-product">${icon('plus')}<span class="admin-action-label" data-ui-copy="Ajouter un produit">Ajouter un produit</span></button><a href="#menu" data-view="menu" class="admin-button">${icon('grid')}<span class="admin-action-label" data-ui-copy="Gérer le menu">Gérer le menu</span></a><button class="admin-button" id="overview-add-promo">${icon('tag')}<span class="admin-action-label" data-ui-copy="Créer une promotion">Créer une promotion</span></button><a href="#settings" data-view="settings" class="admin-button">${icon('sliders')}<span class="admin-action-label" data-ui-copy="Ouvrir ou fermer le restaurant">Ouvrir ou fermer le restaurant</span></a></div><p id="overview-delay" class="admin-subtle"></p></section>
         </div></div><section id="overview-analysis" hidden></section>`;
     container.prepend(page);
     let config = {}, timezone = reportingTimezone(), orders = null, active = null, recentFallback = null, recentFallbackKey = '', historyError = '', activeError = '', lastGood = null, cached = false;
@@ -64,7 +64,6 @@ export function createOverview(container, navigate, openOrder) {
         render();
     }, () => { if (enabled && !paused) subscribe(); });
     function showAnalysis(show) {
-        page.querySelector('.shift-heading').hidden = show;
         node('live').hidden = show;
         node('analysis').hidden = !show;
         node('analysis-button').setAttribute('aria-pressed', String(show));
@@ -98,7 +97,7 @@ export function createOverview(container, navigate, openOrder) {
         }
         const error = historyError || (!analyzing && activeError);
         const locale = i18n.getLang() + '-MA';
-        set('window', `${cachedDateFmt('full', locale, { timeZone: timezone, dateStyle: 'full' }).format(now)} · ${timezone}`);
+        set('window', `${cachedDateFmt('full', locale, { timeZone: timezone, dateStyle: 'full' }).format(now)}`);
         const historyPartial = orders?.length > currentWindow?.limit, activePartial = active?.length > ACTIVE_LIMIT;
         const timeFmt = cachedDateFmt('time', locale, { timeZone: timezone, timeStyle: 'short' });
         const clockFmt = cachedDateFmt('hm', 'fr-MA', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

@@ -4,6 +4,7 @@ import path from 'node:path';
 import {chromium} from 'playwright';
 import {startAdminFixtureServer} from './fixtures/admin-server.mjs';
 import {startFixtureServer} from './fixtures/server.mjs';
+import { editProduct, isPhone, menuAction, openMenuFilters } from './fixtures/phone-admin.mjs';
 const output=process.env.BIGTAC_MENU_SCREENSHOTS;if(output)fs.mkdirSync(output,{recursive:true});
 const admin=await startAdminFixtureServer(),store=await startFixtureServer(),browser=await chromium.launch();
 let passed=0,productionRequests=0,uploadRequests=0;const errors=[];
@@ -25,8 +26,8 @@ try {
         check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Menu page fits ${width}`);
         check(await page.locator('#view-menu').evaluate(el=>el.scrollWidth<=el.clientWidth),`Menu content fits ${width}`);
         await shot(page,`menu-${width}`);
-        const filterButton=page.getByRole('button',{name:'Filtres du menu'});
-        await filterButton.click();
+        const filterButton=isPhone(page)?page.locator('#menu-options'):page.getByRole('button',{name:'Filtres du menu'});
+        await openMenuFilters(page);
         const filterPanel=page.locator('#menu-filter-panel');
         check(await filterPanel.isVisible(),`Filters open at ${width}`);
         await page.getByRole('combobox',{name:'Stock',exact:true}).selectOption('stock');
@@ -45,12 +46,12 @@ try {
             const stockControl=page.locator('.menu-stock[aria-checked=false]').first();
             check(await stockControl.evaluate(el=>{
                 const r=el.getBoundingClientRect(),track=getComputedStyle(el,'::before');
-                return r.height>=44&&track.height==='14px'&&getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)';
-            }),`Compact stock switch retains its touch target at ${width}`);
+                return r.height>=44&&r.width>=44&&track.width==='52px'&&track.height==='30px'&&getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)';
+            }),`Stock switch reads as a switch and retains its touch target at ${width}`);
         }
         await page.locator('#menu-admin-search').fill('burger');check(await page.locator('.menu-product').count()===1,'Search works');await page.locator('#menu-admin-search').fill('');
         await action(page,'filter').filter({hasText:'Burgers'}).click();check(await page.locator('.menu-product').count()===1,'Category filter');await action(page,'filter').first().click();
-        await action(page,'edit').first().click();check(await page.locator('#item-editor').isVisible(),'Editor opens');
+        await editProduct(page);check(await page.locator('#item-editor').isVisible(),'Editor opens');
         check(await page.locator('#btn-save-item').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'Save visible');
         check(await page.locator('#item-editor').evaluate(el=>el.scrollWidth<=el.clientWidth),'Editor fits');
         await shot(page,`editor-${width}`);
@@ -71,7 +72,7 @@ try {
         check(await total.innerText().then(text=>text.includes('50')),'Preview total includes the selected option price');
         await shot(page,`preview-${width}`);
         await closeEditor(page);
-        await action(page,'categories').click();check(await page.locator('#menu-categories-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth),'Categories fit');await shot(page,`categories-${width}`);await page.keyboard.press('Escape');
+        await menuAction(page,'categories');check(await page.locator('#menu-categories-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth),'Categories fit');await shot(page,`categories-${width}`);await page.keyboard.press('Escape');
         check(await page.evaluate(()=>__adminFixture.writes.length===0),'Read-only browsing creates no writes');
         await context.close();
     }
@@ -99,7 +100,7 @@ try {
         check(await page.locator('#menu-category-name').inputValue()==='','Category form resets');
         await page.locator('[data-menu-action=edit-category][data-id=tacos]').click();await page.locator('#menu-category-name').fill('Tacos maison');await action(page,'save-category','#menu-categories-dialog').click();await page.waitForFunction(()=>__adminFixture.data.categories.find(row=>row.id==='tacos').name==='Tacos maison');
         check(await page.evaluate(()=>__adminFixture.data.menuItems.filter(row=>row.categoryId==='tacos').every(row=>row.category==='Tacos maison')),'Category rename updates product snapshots');
-        await page.locator('[data-menu-action=delete-category][data-id=tacos]').click();await page.locator('#menu-categories-dialog [data-save-state]').filter({hasText:'destination'}).waitFor();check(await page.evaluate(()=>__adminFixture.data.categories.some(row=>row.id==='tacos')),'Non-empty deletion refuses orphaning');
+        await page.locator('[data-menu-action=delete-category][data-id=tacos]').click();check(await page.locator('[data-destination=tacos]').evaluate(e=>e===document.activeElement),'Deleting a category first asks where its products go');await page.locator('[data-menu-action=delete-category][data-id=tacos]').click();await page.locator('#menu-categories-dialog [data-save-state]').filter({hasText:'destination'}).waitFor();check(await page.evaluate(()=>__adminFixture.data.categories.some(row=>row.id==='tacos')),'Non-empty deletion refuses orphaning');
         await page.locator('[data-destination=tacos]').selectOption('burgers');await page.locator('[data-menu-action=delete-category][data-id=tacos]').click();await page.waitForFunction(()=>!__adminFixture.data.categories.some(row=>row.id==='tacos'));
         check(await page.evaluate(()=>!__adminFixture.data.menuItems.some(row=>row.categoryId==='tacos'||row.category==='Tacos maison')),'Delete moves products atomically');await page.keyboard.press('Escape');
         await action(page,'groups').click();await action(page,'new-group','#menu-groups-dialog').click();await page.locator('#menu-group-editor [data-group-field=title]').fill('Sauces communes');await page.locator('#menu-group-editor [data-option-field=name]').fill('Barbecue');await action(page,'save-group','#menu-group-editor').click();await page.locator('#menu-group-editor').waitFor({state:'hidden'});

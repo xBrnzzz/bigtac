@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startFixtureServer } from './fixtures/server.mjs';
 import { startAdminFixtureServer } from './fixtures/admin-server.mjs';
+import { openPause } from './fixtures/phone-admin.mjs';
 
 // The "pause for 20 minutes" button in Admin and what customers see meanwhile, against the fixture database only.
 const store = await startFixtureServer(), admin = await startAdminFixtureServer();
@@ -23,7 +24,7 @@ try {
         await page.waitForFunction(() => typeof switchView === 'function' && !document.getElementById('admin-app').hidden);
         await page.evaluate(() => switchView('orders'));
         const before = await page.evaluate(() => JSON.stringify(__adminFixture.data.orders));
-        await page.locator('#orders-pause').click();
+        await openPause(page);
         await page.locator('#admin-store-dialog [data-pause="20"]').click();
         await page.locator('#admin-store-dialog [data-pause="0"]').waitFor();
         const config = await page.evaluate(() => __adminFixture.data.settings[0]);
