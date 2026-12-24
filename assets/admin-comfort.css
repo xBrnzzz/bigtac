@@ -169,7 +169,7 @@
 /* ---------- Driver: delivered is green everywhere ---------- */
 #view-driver [data-driver-action=complete] { background:var(--step-ready)!important; border-color:var(--step-ready)!important; color:#fff!important; }
 
-/* ---------- Phones: a flat bar with a word under each icon ---------- */
+/* ---------- Phones: a flat bar with a word under each icon, and "Plus" raised ---------- */
 @media (max-width:999px) {
     :root body #admin-bottom-nav#admin-bottom-nav { min-height:calc(64px + env(safe-area-inset-bottom)); border-radius:0; border-top:1px solid var(--admin-border); background:var(--admin-surface); box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding-inline:4px; }
     :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link {
@@ -180,6 +180,11 @@
     :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link svg { width:22px; height:22px; stroke-width:1.8; }
     :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link[aria-current] { color:var(--admin-text)!important; font-weight:700; }
     :root body #admin-bottom-nav#admin-bottom-nav .admin-nav-link[aria-current]::after { inset:0 auto auto 50%; width:28px; height:3px; margin-left:-14px; border-radius:0 0 3px 3px; background:var(--admin-primary); }
+    /* "Plus" is the raised disc in the middle. Only the icon is raised, so its word stays in line with the others. */
+    :root body #admin-bottom-nav#admin-bottom-nav [data-more] svg {
+        box-sizing:border-box; width:54px; height:54px; margin:-36px 0 4px; padding:15px; border-radius:50%; stroke-width:2;
+        background:var(--ch-accent)!important; color:var(--ch-on-accent)!important; box-shadow:0 0 0 5px var(--admin-surface);
+    }
 }
 @media (max-width:480px) {
     .admin-body #view-settings .admin-setting-row:has(#settings-pause) { flex-wrap:wrap; }
