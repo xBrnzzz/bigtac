@@ -210,6 +210,42 @@ async function options(width) {
     await page.context().close();
 }
 
+// On a computer the options of a choice and the supplements are one list: column names once, even gaps, room around the fields.
+async function optionWindows(page, label) {
+    const list = (root, row) => page.locator(root).evaluate((el, row) => {
+        const box = node => node.getBoundingClientRect(), rows = [...el.querySelectorAll(row)].filter(node => node.checkVisibility());
+        const add = el.querySelector('[data-menu-action=add-option],[data-menu-action=add-extra],[onclick*=addPromoSupplementRow]');
+        const middle = node => box(node).top + box(node).height / 2;
+        return {
+            count: rows.length, gaps: rows.slice(1).map((node, i) => Math.round(box(node).top - box(rows[i]).bottom)), add: box(add).top - box(rows.at(-1)).bottom,
+            frames: rows.filter(node => parseFloat(getComputedStyle(node).borderTopWidth)).length,
+            level: rows.every(node => { const input = node.querySelector('input'); return [...node.querySelectorAll('button,summary,input')].filter(el => el.checkVisibility()).every(el => Math.abs(middle(el) - middle(input)) <= 1); }),
+            fits: el.scrollWidth <= el.clientWidth + 1
+        };
+    }, row);
+    const verify = async (root, row, name) => {
+        const result = await list(root, row);
+        check(result.count > 1 && !result.frames && result.gaps.every(gap => gap === 10) && result.add >= 16 && result.level && result.fits, `${label}: ${name} is one even list (${JSON.stringify(result)})`);
+    };
+    await show(page, 'menu');
+    await editProduct(page, page.locator('[data-product=tacos]'));
+    await page.locator('#item-editor [data-tab=extras]').click();
+    while (await page.locator('#container-supplements .menu-option-row').count() < 2) await page.locator('#item-editor [data-menu-action=add-extra]').click();
+    await verify('#item-editor [data-editor-panel=extras]', '.menu-option-row', 'Suppléments');
+    check(await page.locator('[data-editor-panel=extras] .menu-option-head').isVisible(), `${label}: the columns of the supplements are named`);
+    await page.locator('#item-editor [data-tab=choices]').click();
+    if (!await page.locator('#container-choices .menu-choice-group').count()) await page.locator('#item-editor [data-menu-action=add-choice]').click();
+    while (await page.locator('#container-choices .menu-choice-group').first().locator('.menu-option-row').count() < 2) await page.locator('#container-choices [data-menu-action=add-option]').first().click();
+    const group = page.locator('#container-choices .menu-choice-group').first();
+    await verify('#container-choices .menu-choice-group >> nth=0', '.menu-option-row', 'a choice');
+    check(await group.evaluate(el => el.querySelector('legend').getBoundingClientRect().top - el.getBoundingClientRect().top >= 12), `${label}: the title of a choice is inside its card`);
+    await page.evaluate(() => document.getElementById('item-editor').close());
+    await show(page, 'promotions');
+    await editPromotion(page);
+    await page.evaluate(() => switchPromoTab('supplements'));
+    while (await page.locator('#promo-container-supplements .promo-choice-option').count() < 2) await page.locator('#promo-panel-supplements').locator('[onclick*=addPromoSupplementRow]').click();
+    await verify('#promo-panel-supplements', '.promo-choice-option', 'the supplements of an offer');
+}
 async function layouts(width) {
     for (const look of ['theme=bigtac', 'theme=charbon-light', 'theme=charbon']) {
         const page = await open(width, look);
@@ -244,6 +280,7 @@ async function layouts(width) {
             await show(page, 'settings');
             check(await page.locator('[data-jump-section]').first().isVisible() && await page.locator('#restaurant-restaurantName').isVisible(), `${width}/${look}: Settings keeps its list beside the form`);
             check(!await page.locator('.phone-options:visible').count(), `${width}/${look}: nothing hides behind "···" on a computer`);
+            await optionWindows(page, `${width}/${look}`);
         }
         await page.context().close();
     }

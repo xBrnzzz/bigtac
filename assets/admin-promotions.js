@@ -132,7 +132,7 @@ export function createPromotions({session,toast,upload,settings,library=()=>[]})
             <div class="menu-group-footer"><button type="button" class="admin-button" data-pedit="option" data-i="${i}" data-ui-copy="Ajouter une option">Ajouter une option</button><button type="button" class="admin-button" aria-label="Retirer le groupe ${i+1}" data-pedit="remove" data-i="${i}">${icon('trash')}</button></div>
         </fieldset>`).join('');
         groups.forEach((group,i)=>updateRule($('promo-container-choices').children[i],group));
-        $('promo-container-supplements').innerHTML=extras.map((o,i)=>`<div>${option(o,`s.${i}`)}<button type="button" data-pedit="extra-remove" data-i="${i}" data-ui-copy="Retirer">Retirer</button></div>`).join('');
+        $('promo-container-supplements').innerHTML=extras.map((o,i)=>`<div class="promo-choice-option">${option(o,`s.${i}`)}<button type="button" class="admin-button" aria-label="Retirer l’option ${e(o.name||i+1)}" data-pedit="extra-remove" data-i="${i}">${icon('trash')}</button></div>`).join('');
         optionPages.renderList($('promo-options'));
     }
     function updateRule(panel,group){
