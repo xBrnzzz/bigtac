@@ -6,6 +6,8 @@ import crypto from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import '../firebase/functions/sync-shared.mjs';
+const { parseOrderRequest, priceOrder } = await import('../firebase/functions/order-core.js');
 
 // Local-only dinner-rush load test. Replaces Firebase with an isolated in-memory
 // HTTP + multiplexed-SSE simulator and aborts every external/production request.
@@ -351,6 +353,37 @@ function createSimStore({ seedHistory = 0, seedActive = 0, includePngProbes = fa
         }
         return sendJson(200, { id });
       }
+      // Stands in for the server checkout: real pricing code, simulated database and network.
+      if (url.pathname === '/api/placeOrder') {
+        const delay = writeDelayOverride != null ? writeDelayOverride : (readDelayEnabled ? jitter() : 0);
+        if (delay) await sleep(delay);
+        const id = `ord-${body.data.requestKey}`, trackingId = `trk-${body.data.requestKey}`;
+        let order = collections.orders.get(id);
+        if (!order) {
+          order = {
+            ...priceOrder(parseOrderRequest(body.data), {
+              config: collections.settings.get('config'), categories: [...collections.categories.values()],
+              items: collections.menuItems, promotions: collections.promotions, now: Date.now()
+            }), id, trackingId, shortId: generateShortId(6), createdAt: makeTimestamp(Date.now())
+          };
+          collections.orders.set(id, order);
+          (collections.orderTracking ||= new Map()).set(trackingId, { id: trackingId, shortId: order.shortId, type: order.type, status: order.status });
+          metrics.writes.setDoc++; bump(metrics.writes.byCollection, 'orders', 1);
+          recordWrite(`orders/${id}`);
+          notifyCollection('orders', id, body.clientId);
+        }
+        if (dropNextWriteAck) {
+          dropNextWriteAck = false;
+          metrics.droppedAckTriggered++;
+          if (mutateStatusAfterDrop) {
+            order.status = 'confirmed';
+            notifyCollection('orders', id, 'staff-admin');
+            mutateStatusAfterDrop = false;
+          }
+          return sendJson(503, { code: 'unavailable', message: 'Simulated dropped ACK after commit' });
+        }
+        return sendJson(200, { shortId: order.shortId, trackingId, total: order.total });
+      }
       if (url.pathname === '/api/setDoc') {
         const delay = writeDelayOverride != null ? writeDelayOverride : (readDelayEnabled ? jitter() : 0);
         if (delay) await sleep(delay);
@@ -485,6 +518,7 @@ export async function getDoc(ref) { const { doc } = await post('/api/getDoc', { 
 export async function getDocs(ref) { const { docs } = await post('/api/getDocs', { ref, clientId }); return makeSnapQuery(ref, docs); }
 export async function addDoc(ref, data) { return post('/api/addDoc', { ref, data: enc(data), clientId }); }
 export async function setDoc(ref, data) { return post('/api/setDoc', { ref, data: enc(data), clientId }); }
+export async function placeOrder(data) { return post('/api/placeOrder', { data, clientId }); }
 export async function updateDoc(ref, data) { return post('/api/updateDoc', { ref, data: enc(data), clientId }); }
 export async function deleteDoc(ref) { return post('/api/deleteDoc', { ref, clientId }); }
 export const writeBatch = () => { const ops = []; return { update: (r, d) => ops.push(() => updateDoc(r, d)), set: (r, d) => ops.push(() => setDoc(r, d)), delete: r => ops.push(() => deleteDoc(r)), commit: () => Promise.all(ops.map(fn => fn())) }; };
@@ -964,16 +998,16 @@ try {
 
       // Probe 8: Tracker auto-unsubscribes when order reaches delivered
       store.clearOrders();
-      store.collections.orders.set('track-end', createOrderDoc('track-end', { createdMs: Date.now(), status: 'pending' }));
+      (store.collections.orderTracking ||= new Map()).set('trk-end', { id: 'trk-end', shortId: 'ABC234', type: 'emporter', status: 'pending' });
       const c8 = await browser.newContext({ viewport: { width: 390, height: 844 } });
       await blockExternal(c8, extCounter);
       const p8 = await c8.newPage();
       await attachInstrumentation(p8);
-      await p8.addInitScript(() => localStorage.setItem('activeOrderId', 'track-end'));
+      await p8.addInitScript(() => localStorage.setItem('activeOrderId', 'trk-end'));
       await p8.goto(`${srv.url}/index.html?cid=p8`, { waitUntil: 'domcontentloaded' });
       await p8.locator('#orderTracker').waitFor({ state: 'visible' });
       const beforeDone = await p8.evaluate(() => window.__rush.listenersOpen);
-      await fetch(`${srv.url}/api/updateDoc`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: { name: 'orders', id: 'track-end' }, data: { status: 'delivered' } }) });
+      await fetch(`${srv.url}/api/updateDoc`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: { name: 'orderTracking', id: 'trk-end' }, data: { status: 'delivered' } }) });
       await sleep(400);
       const afterDone = await p8.evaluate(() => window.__rush.listenersOpen);
       assert.equal(afterDone, beforeDone - 1, 'Tracker listener should unsubscribe once delivered');

@@ -220,7 +220,7 @@ try {
         await choose(page);
         await snap(page, `${width}-dark-customization`);
         await closeProduct(page);
-        await page.evaluate(() => localStorage.setItem('activeOrderId', 'fixture-order'));
+        await page.evaluate(() => localStorage.setItem('activeOrderId', 'trk-fixture-order'));
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('#orderTracker').waitFor({ state: 'visible' });
         await page.evaluate(() => window.__fixture.setStatus('confirmed'));
@@ -324,7 +324,7 @@ try {
     await page.evaluate(() => localStorage.clear());
 
     await loaded(page, 'tracker-error');
-    await page.evaluate(() => localStorage.setItem('activeOrderId', 'fixture-order'));
+    await page.evaluate(() => localStorage.setItem('activeOrderId', 'trk-fixture-order'));
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('#trackerRetry').waitFor({ state: 'visible' });
     await page.evaluate(() => { window.__fixture.failTracking = false; });
